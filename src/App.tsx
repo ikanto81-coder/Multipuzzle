@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
-import { generateCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
+import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
 
@@ -32,7 +32,7 @@ export default function App() {
   const validation = useMemo(() => validateGeometry(geometry), [geometry]);
   const cutCols = Math.max(2, Math.ceil(Math.sqrt(count * 1000 / 700)));
   const cutRows = Math.max(2, Math.ceil(count / cutCols));
-  const cutPattern = useMemo(() => generateCutPattern(cutStyle, cutRows, cutCols, 1000, 700, seed), [cutStyle, cutRows, cutCols, seed]);
+  const cutPattern = useMemo(() => cutStyle === "voronoi" ? generateVoronoiCutPattern(count, seed, 1000, 700) : generateCutPattern(cutStyle, cutRows, cutCols, 1000, 700, seed), [cutStyle, cutRows, cutCols, count, seed]);
   const cutValidation = useMemo(() => validateCutPattern(cutPattern), [cutPattern]);
   const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
 
@@ -76,10 +76,10 @@ export default function App() {
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
           <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); }}>
-            <option value="grid">Grid · Kare hücre</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Kavisli</option><option value="handcrafted">Handcrafted · Asimetrik</option>
+            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik çokgen hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Kavisli</option><option value="handcrafted">Handcrafted · Asimetrik</option>
           </select>
           <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => setUseSharedEdgeEngine(!useSharedEdgeEngine)}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
-          <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Şimdilik dikdörtgen çalışma alanında çalışır.</small>
+          <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini ortak kenar grafiğine dönüştürür.</small>
         </div>}
 
         {style === "figural" ? <>
@@ -117,7 +117,7 @@ export default function App() {
       </aside>
 
       <section className="preview-panel">
-        <div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{style === "figural" ? `${template.name} · ${artwork.label}` : `${styles.find(s => s.id === style)?.name} puzzle`}</h2></div><span className={validation.valid ? "status ok" : "status error"}>{style === "figural" ? "ŞABLON ÖNİZLEMESİ" : validation.valid ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ"}</span></div>
+        <div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{style === "figural" ? `${template.name} · ${artwork.label}` : `${styles.find(s => s.id === style)?.name} puzzle`}</h2></div><span className={(useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "status ok" : "status error"}>{style === "figural" ? "ŞABLON ÖNİZLEMESİ" : (useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ"}</span></div>
         <div className={style === "figural" ? "canvas-wrap figural-canvas" : "canvas-wrap"}>
           {style === "figural" ? <svg viewBox="0 0 1000 700" role="img" aria-label="Ren geyiği dış siluetli puzzle şablonu">
             <defs><clipPath id="reindeer-outer"><path d={reindeerPath}/></clipPath></defs>
