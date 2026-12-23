@@ -1,0 +1,65 @@
+# Multipuzzle – Standard Internal Cut Geometry Library
+
+## Product decision
+
+The first priority is a reusable library of **interlocking internal cut patterns**. Figure artwork and outer silhouettes are separate systems. A cut pattern must remain valid when clipped to a supported outer silhouette.
+
+## Geometry families
+
+| Family | Key | Intended geometry |
+|---|---|---|
+| Classic Jigsaw | classic | Four-sided cells with complementary rounded tabs and sockets |
+| Angular / Zigzag | angular | Complementary stepped or angular shared boundaries |
+| Grid / Square | grid | Rectangular or square cells with straight shared cuts |
+| Organic | organic | Smooth, irregular, flowing shared boundaries |
+| Maze | maze | Long, winding, interlocking paths; not merely noisy Voronoi |
+| Voronoi | voronoi | Irregular polygonal cells with shared straight or softened edges |
+| Handcrafted | handcrafted | Controlled variation in tab, neck, curve and piece silhouette |
+| Figural / Whimsy | figural | Recognizable motif-shaped pieces integrated into a complete partition |
+| Dendrite | dendrite | Branching, crystal-growth-inspired shared boundaries |
+| Radial | radial | Concentric/radial sectors with interlocking boundaries where required |
+
+## Non-negotiable topology rules
+
+1. Every internal boundary is one canonical edge shared by exactly two neighboring pieces.
+2. No independently generated duplicate edges: both sides must use the same coordinates and reverse traversal.
+3. The union of all pieces must equal the board/silhouette; gaps, overlaps and spill are rejected.
+4. Outer silhouette clipping must not alter the internal pattern's topology unpredictably. Boundary pieces are trimmed only at the outer boundary.
+5. A style is not considered implemented because its label exists. Each style needs its own generator, deterministic fixtures, visual samples and validation tests.
+6. A style can be mixed with another only through an explicit transition seam. The seam is a shared boundary graph; it cannot be a visual overlay or two overlapping tessellations.
+7. Piece minimum/maximum area, narrow neck width, minimum feature radius and minimum paintable area are checked after clipping and merging.
+8. Exported geometry is not described as laser-ready until kerf, material, minimum radius and machine constraints have been verified.
+
+## Compatibility model
+
+- **Compatible by default:** Grid ↔ Classic, Grid ↔ Angular, Classic ↔ Handcrafted.
+- **Compatible with transition adapter:** Voronoi ↔ Organic, Voronoi ↔ Figural, Organic ↔ Handcrafted, Maze ↔ Organic.
+- **Specialized transition required:** Maze ↔ Classic, Dendrite ↔ Grid, Radial ↔ non-radial families.
+- These are product design targets, not claims that the current generator already supports these joins.
+
+A transition adapter must construct one shared seam and subdivide both sides from that seam. It must preserve a valid planar partition and minimum manufacturable feature sizes.
+
+## Standard template dimensions and presets
+
+The library should be parameterized by board size and target piece count, not tied to a single SVG. Initial preview presets:
+- Beginner: 12–30 pieces, large piece area, low contour complexity.
+- Standard: 40–120 pieces, medium variation.
+- Advanced: 150–300 pieces, higher contour complexity.
+- Collector: lower count with handcrafted/figural motif pieces.
+
+The presets are starting points only. Physical dimensions are evaluated after the user selects the real board size.
+
+## Implementation sequence
+
+1. Build canonical shared-edge graph and classic grid generator.
+2. Add Grid and Angular generators.
+3. Add Organic and Handcrafted generators.
+4. Add Voronoi with shared-edge smoothing.
+5. Add Figural motif insertion and remainder fill.
+6. Add Maze and Dendrite as dedicated growth/flow generators.
+7. Add radial patterns and transition adapters.
+8. Add silhouette clipping, piece-size constraints, SVG/HPGL export and manufacturing checks.
+
+## Current status
+
+The existing `generatePuzzle` function is a Voronoi-like convex partition with style-dependent seed placement. It does not yet implement distinct Classic, Angular, Grid, Organic, Maze, Handcrafted, Figural or Dendrite cut engines. The library labels and compatibility targets must not be presented as completed geometry.
