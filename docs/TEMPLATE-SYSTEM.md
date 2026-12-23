@@ -70,3 +70,10 @@ A reindeer bundle can contain:
 - normalized dimensions and validated piece topology.
 
 This example defines the intended structure. It is not a claim that the assets have already been produced.
+
+
+## Current implementation checkpoint
+
+The repository now contains the first reindeer outer-silhouette SVG, a mountain/forest thematic artwork SVG, a full-figure reindeer artwork SVG, a typed fixed-template catalog entry and a Figural preview workflow.
+
+**Important limitation:** the current interior is still a clipped Voronoi visual preview. It is not yet a set of animal-shaped piece contours and has not passed manufacturing geometry validation. The bundle must remain marked preview-only until the true interior partition and topology tests are implemented.
