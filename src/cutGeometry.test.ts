@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
+import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 
 describe("shared-edge cut geometry", () => {
   it.each(["grid", "angular", "classic", "organic", "handcrafted"] as CutStyle[])("%s creates a complete reciprocal edge graph", style => {
@@ -24,5 +24,22 @@ describe("shared-edge cut geometry", () => {
       expect(p.y).toBeGreaterThanOrEqual(0);
       expect(p.y).toBeLessThanOrEqual(300);
     }
+  });
+});
+
+describe("Voronoi canonical edge graph", () => {
+  it("stores each shared cell boundary once and validates reciprocal use", () => {
+    const pattern = generateVoronoiCutPattern(64, 29, 1000, 700);
+    const result = validateCutPattern(pattern);
+    expect(result.valid).toBe(true);
+    expect(pattern.pieces.length).toBeGreaterThan(40);
+    expect(pattern.edges.every(edge => edge.ownerPieceIds.length === 1 || edge.ownerPieceIds.length === 2)).toBe(true);
+    expect(pattern.edges.filter(edge => edge.ownerPieceIds.length === 2).length).toBeGreaterThan(0);
+  });
+
+  it("is deterministic for the same seed", () => {
+    const a = generateVoronoiCutPattern(40, 77);
+    const b = generateVoronoiCutPattern(40, 77);
+    expect(a.pieces.map(piece => piece.path)).toEqual(b.pieces.map(piece => piece.path));
   });
 });
