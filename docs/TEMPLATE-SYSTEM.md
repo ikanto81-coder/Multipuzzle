@@ -77,3 +77,14 @@ This example defines the intended structure. It is not a claim that the assets h
 The repository now contains the first reindeer outer-silhouette SVG, a mountain/forest thematic artwork SVG, a full-figure reindeer artwork SVG, a typed fixed-template catalog entry and a Figural preview workflow.
 
 **Important limitation:** the current interior is still a clipped Voronoi visual preview. It is not yet a set of animal-shaped piece contours and has not passed manufacturing geometry validation. The bundle must remain marked preview-only until the true interior partition and topology tests are implemented.
+
+
+## Multi-style template composition
+
+Figural/Whimsy is one optional geometry family, not the product's required entry point. Users may start with a regular style such as Handcrafted, Voronoi or Maze and use its prepared template directly.
+
+Prepared templates are reusable modules. A composition can place multiple template assets on one canonical board using scale, rotation and translation. The source template assets remain immutable; the composition stores references plus transforms. Each placed piece retains its source template ID and source piece index.
+
+A composition is accepted only when the transformed piece set forms a valid partition of the target board: no uncovered area, no overlaps and no geometry outside the board. Style boundaries are not required to match; the composed output is a single shared cut layout. Artwork is applied only after geometry is finalized and never changes the cut lines.
+
+The first implementation provides the typed composition model, deterministic transforms and area-based partition validation. It is a geometry foundation, not yet a user-facing drag-and-drop composition editor or a manufacturing certification.
