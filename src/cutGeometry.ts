@@ -1,6 +1,7 @@
-export type CutStyle = "grid" | "angular" | "classic" | "organic" | "handcrafted";
+import { generatePuzzle } from "./geometry";
+export type CutStyle = "grid" | "angular" | "classic" | "organic" | "handcrafted" | "voronoi";
 export type EdgeUse = { edgeId: string; reversed: boolean };
-export type CutEdge = { id: string; a: { x: number; y: number }; b: { x: number; y: number }; kind: "outer" | "grid" | "angular" | "tab" | "organic" | "handcrafted"; ownerPieceIds: number[] };
+export type CutEdge = { id: string; a: { x: number; y: number }; b: { x: number; y: number }; kind: "outer" | "grid" | "angular" | "tab" | "organic" | "handcrafted" | "voronoi"; ownerPieceIds: number[] };
 export type CutPiece = { id: number; row: number; col: number; path: string; edges: EdgeUse[] };
 export type CutPattern = { width: number; height: number; rows: number; cols: number; style: CutStyle; pieces: CutPiece[]; edges: CutEdge[] };
 
@@ -86,4 +87,46 @@ export function validateCutPattern(pattern: CutPattern) {
   }
   if (uses.size !== pattern.edges.length) issues.push("One or more piece boundaries reference an unknown edge.");
   return { valid: issues.length === 0, issues, pieceCount: pattern.pieces.length, edgeCount: pattern.edges.length };
+}
+
+
+/** Converts the independently clipped Voronoi cells into one canonical edge graph. */
+export function generateVoronoiCutPattern(count = 80, seed = 17, width = 1000, height = 700): CutPattern {
+  const geometry = generatePuzzle("voronoi", count, seed, width, height);
+  const edges: CutEdge[] = [];
+  const edgeMap = new Map<string, CutEdge>();
+  const quantize = (n: number) => Number(n.toFixed(2));
+  const vertexKey = (p: { x: number; y: number }) => `${quantize(p.x)},${quantize(p.y)}`;
+  const edgeKey = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const ka = vertexKey(a), kb = vertexKey(b);
+    return ka < kb ? `v:${ka}|${kb}` : `v:${kb}|${ka}`;
+  };
+  const pieces: CutPiece[] = [];
+  for (const cell of geometry.pieces) {
+    const uses: EdgeUse[] = [];
+    for (let i = 0; i < cell.points.length; i++) {
+      const a = cell.points[i], b = cell.points[(i + 1) % cell.points.length];
+      const id = edgeKey(a, b);
+      let edge = edgeMap.get(id);
+      if (!edge) {
+        edge = { id, a: { x: quantize(a.x), y: quantize(a.y) }, b: { x: quantize(b.x), y: quantize(b.y) }, kind: "voronoi", ownerPieceIds: [] };
+        edgeMap.set(id, edge);
+        edges.push(edge);
+      }
+      if (!edge.ownerPieceIds.includes(cell.id)) edge.ownerPieceIds.push(cell.id);
+      const forward = vertexKey(a) === vertexKey(edge.a);
+      uses.push({ edgeId: id, reversed: !forward });
+    }
+    const first = cell.points[0];
+    const path = `M ${fmt(first.x)} ${fmt(first.y)} ${uses.map(use => {
+      const edge = edgeMap.get(use.edgeId)!;
+      const end = use.reversed ? edge.a : edge.b;
+      return `L ${fmt(end.x)} ${fmt(end.y)}`;
+    }).join(" ")} Z`;
+    pieces.push({ id: cell.id, row: -1, col: -1, path, edges: uses });
+  }
+  for (const edge of edges) {
+    if (edge.ownerPieceIds.length === 1) edge.kind = "outer";
+  }
+  return { width, height, rows: 1, cols: pieces.length, style: "voronoi", pieces, edges };
 }
