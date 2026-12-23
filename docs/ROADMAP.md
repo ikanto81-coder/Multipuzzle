@@ -4,7 +4,7 @@
 - [x] Initialize repository and product rules.
 - [x] Add React + TypeScript + Vite app shell.
 - [x] Add deterministic polygon partition prototype.
-- [x] Add image upload, style selection, preview, SVG/JSON export.
+- [x] Add image upload, style selection, preview, SVG/JSON export scaffold.
 - [ ] Add automated geometry tests and CI.
 
 ## Phase 1 — geometry correctness
@@ -19,28 +19,34 @@
 - [ ] Maze: elongated interlocking paths and maze-like growth.
 - [ ] Dendrite: branching growth fields.
 - [ ] Handcrafted: controlled irregularity and curated patterns.
-- [ ] Figural/Whimsy: independent silhouette-shaped pieces inserted into a complete partition; no photo matching.
+- [ ] Figural/Whimsy: fixed outer silhouette with a validated complete inner partition.
 
-## Phase 3 — Figural Shape Library
-- [x] Define five top-level categories: Animals, Objects, Plants, Abstract, Humans.
-- [x] Define reusable template families and canonical vector-template metadata.
-- [ ] Build the template registry and schema validation.
-- [ ] Audit upstream repositories and licenses before importing assets.
-- [ ] Create a curated starter pack across all five categories.
-- [ ] Add safe parametric variants and cut-contour validation.
-- [ ] Integrate figural silhouettes with the selected base partition style.
+## Phase 3 — fixed animal template library
+- [x] Define the three-layer template concept: outer silhouette, inner geometry and artwork.
+- [x] Define independent selection of outer silhouette and inner-piece animal category.
+- [x] Define nine fixed animal categories.
+- [x] Define thematic-fill, full-figure and user-upload artwork modes.
+- [x] Define dimensioned, versioned template bundle metadata.
+- [ ] Implement the fixed template manifest schema and registry.
+- [ ] Prepare a small proof-of-concept bundle (reindeer outer silhouette + North American wildlife inner pieces).
+- [ ] Validate closed contours, coverage, overlaps, shared edges and artwork alignment.
+- [ ] Curate and license-audit the V1 silhouette and artwork assets.
+- [ ] Prepare the remaining fixed template bundles category by category.
 
 ## Phase 4 — product workflow
-- [ ] Piece count, dimensions, density and difficulty controls.
-- [ ] Figural category/family/variant browser.
-- [ ] Interactive preview and regeneration.
-- [ ] PNG export and editable SVG/JSON export.
-- [ ] Performance profiling for larger piece counts.
+- [ ] Browse fixed templates by outer silhouette and inner-piece category.
+- [ ] Select a compatible artwork option or upload a personal photo.
+- [ ] Preview the image clipped to the selected outer silhouette and partitioned by inner pieces.
+- [ ] Export PNG, editable SVG and template/geometry JSON.
+- [ ] Profile performance for larger piece counts.
 
 ## Acceptance criteria
 - The source image never affects geometry generation.
+- Outer silhouette and inner-piece category can be selected independently.
+- Every selectable template bundle has dimension-matched silhouette, geometry and artwork metadata.
 - Every piece has a valid closed outline.
-- The board is fully covered without gaps or overlaps.
+- The inner pieces fill the outer silhouette without gaps or overlaps.
 - Adjacent pieces use exactly the same shared boundary in opposite directions.
-- Repeating the same style/settings/seed produces the same result.
-- Figural pieces are recognizable and remain geometrically manufacturable.
+- Artwork is clipped using the stored outer mask and fit transform.
+- Repeating the same fixed template selection produces the same geometry.
+- V1 contains curated fixed templates only; user-created and AI-generated templates are deferred.
