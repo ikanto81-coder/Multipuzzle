@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 
 describe("shared-edge cut geometry", () => {
-  it.each(["grid", "angular", "classic"] as CutStyle[])("%s creates a complete reciprocal edge graph", style => {
+  it.each(["grid", "angular", "classic", "organic", "handcrafted"] as CutStyle[])("%s creates a complete reciprocal edge graph", style => {
     const pattern = generateCutPattern(style, 5, 7, 700, 500, 91);
     const result = validateCutPattern(pattern);
     expect(result.valid).toBe(true);
