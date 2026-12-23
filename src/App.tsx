@@ -53,7 +53,7 @@ export default function App() {
         <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => setCount(Number(e.target.value))}/>
         <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => setSeed(Number(e.target.value))}/>
         <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
-        <label className="upload-box"><input type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) setPhoto(URL.createObjectURL(file)); }}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP</small></label>
+        <label className="upload-box"><input type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) { const reader = new FileReader(); reader.onload = () => setPhoto(String(reader.result)); reader.readAsDataURL(file); } }}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP</small></label>
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
         <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify(geometry, null, 2), "application/json")}>JSON</button></div>
       </aside>
