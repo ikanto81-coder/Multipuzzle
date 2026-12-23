@@ -28,6 +28,9 @@
 - [x] Define thematic-fill, full-figure and user-upload artwork modes.
 - [x] Define dimensioned, versioned template bundle metadata.
 - [ ] Implement the fixed template manifest schema and registry.
+- [x] Define a composition model for placing multiple prepared templates on one shared board.
+- [x] Add deterministic scale, rotation and translation transforms for reusable template geometry.
+- [x] Add composition validation for complete coverage, gaps, overlaps and out-of-board pieces.
 - [x] Create the first reindeer outer-silhouette SVG and two dimension-matched artwork options (thematic landscape and full-figure illustration).
 - [x] Add the first fixed-template catalog entry and Figural UI preview selector.
 - [ ] Replace the temporary clipped Voronoi preview with real, closed animal-shaped inner-piece geometry for the North American wildlife theme.
@@ -37,7 +40,8 @@
 - [ ] Prepare the remaining fixed template bundles category by category.
 
 ## Phase 4 — product workflow
-- [ ] Browse fixed templates by outer silhouette and inner-piece category.
+- [ ] Browse fixed templates by style (Handcrafted, Voronoi, Maze, Figural) and motif/category.
+- [ ] Let users combine multiple prepared templates into one puzzle composition.
 - [ ] Select a compatible artwork option or upload a personal photo.
 - [ ] Preview the image clipped to the selected outer silhouette and partitioned by inner pieces.
 - [ ] Export PNG, editable SVG and template/geometry JSON.
@@ -45,6 +49,8 @@
 
 ## Acceptance criteria
 - The source image never affects geometry generation.
+- Users can select a geometry style without choosing a Figural template.
+- Multiple prepared templates can be placed and composed on one shared board, with complete coverage and no overlaps.
 - Outer silhouette and inner-piece category can be selected independently.
 - Every selectable template bundle has dimension-matched silhouette, geometry and artwork metadata.
 - Every piece has a valid closed outline.
