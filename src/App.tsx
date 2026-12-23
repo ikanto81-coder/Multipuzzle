@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
+import { generateCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
 
@@ -17,6 +18,8 @@ const reindeerPath = "M250 275 C218 266 191 245 181 218 C166 178 186 140 222 128
 export default function App() {
   const [showFigureAdmin, setShowFigureAdmin] = useState(false);
   const [style, setStyle] = useState<PuzzleStyle>("organic");
+  const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(false);
+  const [cutStyle, setCutStyle] = useState<CutStyle>("classic");
   const [count, setCount] = useState(80);
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -27,6 +30,11 @@ export default function App() {
   const artwork = template.artworkOptions.find(item => item.mode === artworkMode) ?? template.artworkOptions[0];
   const geometry = useMemo(() => generatePuzzle(style === "figural" ? "voronoi" : style, count, seed), [style, count, seed]);
   const validation = useMemo(() => validateGeometry(geometry), [geometry]);
+  const cutCols = Math.max(2, Math.ceil(Math.sqrt(count * 1000 / 700)));
+  const cutRows = Math.max(2, Math.ceil(count / cutCols));
+  const cutPattern = useMemo(() => generateCutPattern(cutStyle, cutRows, cutCols, 1000, 700, seed), [cutStyle, cutRows, cutCols, seed]);
+  const cutValidation = useMemo(() => validateCutPattern(cutPattern), [cutPattern]);
+  const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
 
   function download(name: string, content: string, type: string) {
     const blob = new Blob([content], { type });
@@ -41,7 +49,8 @@ export default function App() {
     const artworkMarkup = image
       ? `<image href="${image}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clip-path="url(#outer-mask)"/>`
       : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
-    const pieceLines = geometry.pieces.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
+    const paths = useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces;
+    const pieceLines = paths.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
     const outer = style === "figural" ? `<path d="${reindeerPath}" fill="none" stroke="#263c35" stroke-width="5"/>` : "";
     const mask = style === "figural" ? `<clipPath id="outer-mask"><path d="${reindeerPath}"/></clipPath>` : "";
     const content = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><defs>${mask}</defs>${style === "figural" ? `<g clip-path="url(#outer-mask)">${artworkMarkup}${pieceLines}</g>${outer}` : `${artworkMarkup}${pieceLines}`}</svg>`;
@@ -62,7 +71,16 @@ export default function App() {
     <section className="workspace">
       <aside className="controls">
         <div className="section-heading"><span>01</span><h2>Kesim stili</h2></div>
-        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => setStyle(item.id)}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
+        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); setUseSharedEdgeEngine(false); }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
+        {style !== "figural" && <div className="engine-switch">
+          <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
+          <label className="field-label">Kesim geometrisi</label>
+          <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); }}>
+            <option value="grid">Grid · Kare hücre</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Kavisli</option><option value="handcrafted">Handcrafted · Asimetrik</option>
+          </select>
+          <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => setUseSharedEdgeEngine(!useSharedEdgeEngine)}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
+          <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Şimdilik dikdörtgen çalışma alanında çalışır.</small>
+        </div>}
 
         {style === "figural" ? <>
           <div className="section-heading"><span>02</span><h2>Dış siluet şablonu</h2></div>
@@ -95,7 +113,7 @@ export default function App() {
           {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
         </>}
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
-        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...geometry, template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
+        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
       </aside>
 
       <section className="preview-panel">
@@ -106,11 +124,12 @@ export default function App() {
             <image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/>
             {showLines && <g clipPath="url(#reindeer-outer)">{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88"/>)}</g>}
             <path d={reindeerPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round"/>
-          </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}</svg>}
+          </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{(useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}</svg>}
           {style !== "figural" && !photo && <div className="canvas-hint">Fotoğraf yüklediğinde burada puzzle önizlemesini göreceksin.</div>}
         </div>
-        <div className="preview-meta"><span><b>{geometry.pieces.length}</b> önizleme hücresi</span><span><b>{(validation.coverage * 100).toFixed(2)}%</b> dikdörtgen alan kapsamı</span><span><b>{seed}</b> seed</span></div>
-        {style === "figural" ? <p className="validation-note">Bu aşama görsel yerleşim prototipidir. İç hücreler henüz hayvan biçimli kesim parçaları değildir; dış siluet içinde boşluksuz ve üretime uygun geometri doğrulaması sonraki adımdır.</p> : validation.issues.length > 0 && <p className="validation-note">{validation.issues.join(" ")}</p>}
+        <div className="preview-meta"><span><b>{useSharedEdgeEngine ? cutPattern.pieces.length : geometry.pieces.length}</b> önizleme parçası</span><span><b>{useSharedEdgeEngine ? cutPattern.edges.length : (validation.coverage * 100).toFixed(2) + "%"}</b> {useSharedEdgeEngine ? "paylaşılan kenar" : "alan kapsamı"}</span><span><b>{seed}</b> seed</span></div>
+        {style === "figural" ? <p className="validation-note">Bu aşama görsel yerleşim prototipidir. İç hücreler henüz hayvan biçimli kesim parçaları değildir; dış siluet içinde boşluksuz ve üretime uygun geometri doğrulaması sonraki adımdır.</p> : activeValidation.issues.length > 0 && <p className="validation-note">{activeValidation.issues.join(" ")}</p>}
+        {useSharedEdgeEngine && <p className="validation-note">Ortak kenar topolojisi doğrulaması tamamlanır; fiziksel kesim toleransları ve gerçek eğri alanı doğrulaması henüz yapılmamıştır.</p>}
       </section>
     </section>
     <footer>Multipuzzle · Geometry first, image second.</footer>
