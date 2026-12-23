@@ -37,6 +37,16 @@ describe("Voronoi canonical edge graph", () => {
     expect(pattern.edges.filter(edge => edge.ownerPieceIds.length === 2).length).toBeGreaterThan(0);
   });
 
+  it("uses one shared cubic curve for every internal organic seam", () => {
+    const pattern = generateVoronoiCutPattern(48, 31, 900, 600);
+    const internal = pattern.edges.filter(edge => edge.ownerPieceIds.length === 2);
+    expect(internal.length).toBeGreaterThan(0);
+    expect(internal.every(edge => edge.kind === "organic" && edge.control1 && edge.control2)).toBe(true);
+    expect(pattern.edges.filter(edge => edge.ownerPieceIds.length === 1).every(edge => edge.kind === "outer" && !edge.control1 && !edge.control2)).toBe(true);
+    expect(pattern.pieces.every(piece => piece.path.includes("C "))).toBe(true);
+    expect(validateCutPattern(pattern).valid).toBe(true);
+  });
+
   it("is deterministic for the same seed", () => {
     const a = generateVoronoiCutPattern(40, 77);
     const b = generateVoronoiCutPattern(40, 77);
