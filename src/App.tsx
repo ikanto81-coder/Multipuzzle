@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
+import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
@@ -7,8 +8,10 @@ const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "dendrite", name: "Dendrite", detail: "Dallanan dağılım" },
   { id: "handcrafted", name: "Handcrafted", detail: "Serbest ve sanatsal" },
   { id: "voronoi", name: "Voronoi", detail: "Hücresel çokgenler" },
-  { id: "figural", name: "Figural / Whimsy", detail: "Hayvan ve obje siluetleri" }
+  { id: "figural", name: "Figural / Whimsy", detail: "Hazır hayvan şablonları" }
 ];
+
+const reindeerPath = "M250 275 C218 266 191 245 181 218 C166 178 186 140 222 128 C248 119 276 127 294 147 C311 128 320 102 314 72 C342 91 354 119 346 148 C369 126 392 107 421 101 C410 133 390 158 365 176 C402 176 428 197 431 225 C435 258 411 284 377 293 L348 300 C372 321 395 345 412 370 C470 338 545 325 625 339 C693 351 742 382 773 423 C798 457 800 495 781 519 L759 548 L751 650 L714 650 L704 544 L645 541 L631 650 L594 650 L595 530 C535 543 474 539 419 519 L395 650 L358 650 L368 500 C330 478 300 442 287 398 C277 365 277 328 290 299 C275 292 261 284 250 275 Z M314 296 C330 315 350 333 375 346 C394 356 412 361 432 362 L421 403 C397 411 370 411 345 402 C324 394 307 381 294 364 Z M286 650 L249 650 L249 554 L220 529 L241 499 L285 525 L286 650 Z";
 
 export default function App() {
   const [style, setStyle] = useState<PuzzleStyle>("organic");
@@ -16,7 +19,11 @@ export default function App() {
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
   const [showLines, setShowLines] = useState(true);
-  const geometry = useMemo(() => generatePuzzle(style, count, seed), [style, count, seed]);
+  const [artworkMode, setArtworkMode] = useState<ArtworkMode>("thematic-fill");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>(fixedTemplates[0].id);
+  const template = fixedTemplates.find(item => item.id === selectedTemplateId) ?? fixedTemplates[0];
+  const artwork = template.artworkOptions.find(item => item.mode === artworkMode) ?? template.artworkOptions[0];
+  const geometry = useMemo(() => generatePuzzle(style === "figural" ? "voronoi" : style, count, seed), [style, count, seed]);
   const validation = useMemo(() => validateGeometry(geometry), [geometry]);
 
   function download(name: string, content: string, type: string) {
@@ -28,39 +35,79 @@ export default function App() {
   }
 
   function exportSvg() {
-    const image = photo ? `<image href="${photo}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
-    const clips = geometry.pieces.map(p => `<clipPath id="p${p.id}"><path d="${p.path}"/></clipPath>`).join("");
-    const fills = geometry.pieces.map(p => `<path d="${p.path}" fill="none" stroke="#343a40" stroke-width="1.4"/>`).join("");
-    const content = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 700"><defs>${clips}</defs><g>${geometry.pieces.map(p => `<g clip-path="url(#p${p.id})">${image}</g>`).join("")}</g>${fills}</svg>`;
-    download("multipuzzle.svg", content, "image/svg+xml");
+    const image = photo ?? (style === "figural" ? artwork.src : "");
+    const artworkMarkup = image
+      ? `<image href="${image}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clip-path="url(#outer-mask)"/>`
+      : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
+    const pieceLines = geometry.pieces.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
+    const outer = style === "figural" ? `<path d="${reindeerPath}" fill="none" stroke="#263c35" stroke-width="5"/>` : "";
+    const mask = style === "figural" ? `<clipPath id="outer-mask"><path d="${reindeerPath}"/></clipPath>` : "";
+    const content = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><defs>${mask}</defs>${style === "figural" ? `<g clip-path="url(#outer-mask)">${artworkMarkup}${pieceLines}</g>${outer}` : `${artworkMarkup}${pieceLines}`}</svg>`;
+    download(style === "figural" ? "multipuzzle-reindeer-template.svg" : "multipuzzle.svg", content, "image/svg+xml");
   }
 
-  const svgMarkup = geometry.pieces.map(piece => (
-    <g key={piece.id}>
-      {photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath={`url(#clip-${piece.id})`} /> : null}
-      <path d={piece.path} fill={photo ? "transparent" : "#e8e2d7"} stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8" />
-    </g>
-  ));
+  function handlePhoto(file?: File) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setPhoto(String(reader.result));
+    reader.readAsDataURL(file);
+  }
 
   return <main className="app-shell">
-    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><span className="version">Prototype 0.1</span></header>
+    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><span className="version">Prototype 0.2</span></header>
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
     <section className="workspace">
       <aside className="controls">
         <div className="section-heading"><span>01</span><h2>Kesim stili</h2></div>
         <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => setStyle(item.id)}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
-        <div className="section-heading"><span>02</span><h2>Parça ayarları</h2></div>
-        <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => setCount(Number(e.target.value))}/>
-        <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => setSeed(Number(e.target.value))}/>
-        <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
-        <label className="upload-box"><input type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) { const reader = new FileReader(); reader.onload = () => setPhoto(String(reader.result)); reader.readAsDataURL(file); } }}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP</small></label>
+
+        {style === "figural" ? <>
+          <div className="section-heading"><span>02</span><h2>Dış siluet şablonu</h2></div>
+          <label className="field-label">Hazır hayvan silueti</label>
+          <select value={selectedTemplateId} onChange={e => setSelectedTemplateId(e.target.value)}>
+            {fixedTemplates.map(item => <option key={item.id} value={item.id}>{item.name} · {animalCategories.find(c => c.id === item.outerCategory)?.label}</option>)}
+          </select>
+          <div className="template-info"><strong>{template.name} dış konturu</strong><small>Gerçek puzzle dış kesim sınırı · 1000 × 700</small></div>
+
+          <div className="section-heading"><span>03</span><h2>İç parça teması</h2></div>
+          <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu ilk örnek şablonun sabit iç tema kategorisi. Farklı kategori kombinasyonları, kendi geometrileri hazırlanıp doğrulandıkça kataloğa eklenecek.</small></div>
+          <label className="field-label">Önizleme parça sayısı <b>{count}</b></label>
+          <input type="range" min="12" max="180" step="4" value={count} onChange={e => setCount(Number(e.target.value))}/>
+
+          <div className="section-heading"><span>04</span><h2>Görsel katmanı</h2></div>
+          <label className="field-label">Hazır görsel seçeneği</label>
+          <select value={artworkMode} onChange={e => setArtworkMode(e.target.value as ArtworkMode)}>
+            <option value="thematic-fill">Dağ ve orman manzarası</option>
+            <option value="full-figure">Tam ren geyiği görseli</option>
+          </select>
+          <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Kişisel fotoğraf yüklendi · değiştir" : "Kendi fotoğrafını yükle"}</strong><small>Fotoğraf dış siluet maskesine uygulanır</small></label>
+          {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Hazır görsele dön</button>}
+          <div className="template-status"><b>Şablon hazırlık durumu</b><span>✓ Dış siluet dosyası hazır</span><span>✓ İki görsel katmanı hazır</span><span>◷ İç puzzle geometrisi doğrulama bekliyor</span></div>
+        </> : <>
+          <div className="section-heading"><span>02</span><h2>Parça ayarları</h2></div>
+          <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => setCount(Number(e.target.value)}/>
+          <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => setSeed(Number(e.target.value)}/>
+          <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
+          <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP</small></label>
+          {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
+        </>}
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
-        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify(geometry, null, 2), "application/json")}>JSON</button></div>
+        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...geometry, template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
       </aside>
-      <section className="preview-panel"><div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{styles.find(s => s.id === style)?.name} puzzle</h2></div><span className={validation.valid ? "status ok" : "status error"}>{validation.valid ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ"}</span></div>
-        <div className="canvas-wrap"><svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{svgMarkup}</svg>{!photo && <div className="canvas-hint">Fotoğraf yüklediğinde burada puzzle önizlemesini göreceksin.</div>}</div>
-        <div className="preview-meta"><span><b>{geometry.pieces.length}</b> parça</span><span><b>{(validation.coverage * 100).toFixed(2)}%</b> alan kapsamı</span><span><b>{seed}</b> seed</span></div>
-        {validation.issues.length > 0 && <p className="validation-note">{validation.issues.join(" ")}</p>}
+
+      <section className="preview-panel">
+        <div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{style === "figural" ? `${template.name} · ${artwork.label}` : `${styles.find(s => s.id === style)?.name} puzzle`}</h2></div><span className={validation.valid ? "status ok" : "status error"}>{style === "figural" ? "ŞABLON ÖNİZLEMESİ" : validation.valid ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ"}</span></div>
+        <div className={style === "figural" ? "canvas-wrap figural-canvas" : "canvas-wrap"}>
+          {style === "figural" ? <svg viewBox="0 0 1000 700" role="img" aria-label="Ren geyiği dış siluetli puzzle şablonu">
+            <defs><clipPath id="reindeer-outer"><path d={reindeerPath}/></clipPath></defs>
+            <image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/>
+            {showLines && <g clipPath="url(#reindeer-outer)">{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88"/>)}</g>}
+            <path d={reindeerPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round"/>
+          </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}</svg>}
+          {style !== "figural" && !photo && <div className="canvas-hint">Fotoğraf yüklediğinde burada puzzle önizlemesini göreceksin.</div>}
+        </div>
+        <div className="preview-meta"><span><b>{geometry.pieces.length}</b> önizleme hücresi</span><span><b>{(validation.coverage * 100).toFixed(2)}%</b> dikdörtgen alan kapsamı</span><span><b>{seed}</b> seed</span></div>
+        {style === "figural" ? <p className="validation-note">Bu aşama görsel yerleşim prototipidir. İç hücreler henüz hayvan biçimli kesim parçaları değildir; dış siluet içinde boşluksuz ve üretime uygun geometri doğrulaması sonraki adımdır.</p> : validation.issues.length > 0 && <p className="validation-note">{validation.issues.join(" ")}</p>}
       </section>
     </section>
     <footer>Multipuzzle · Geometry first, image second.</footer>
