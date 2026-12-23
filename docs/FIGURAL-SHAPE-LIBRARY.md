@@ -1,129 +1,162 @@
-# Figural Shape Library — Standard Specification
+# Figural Shape Library — Fixed Animal Template Specification
 
 ## Purpose
 
-The Figural Shape Library is an independent source of recognizable puzzle-piece outlines. It is not driven by the uploaded photograph. A selected animal, object, plant, human, or abstract motif becomes a cut-shape candidate and is inserted into a valid complete puzzle partition.
+This library contains fixed, curated animal silhouettes and inner puzzle-piece geometry. It is independent of the user's photograph. A selected outer silhouette defines the real outside cut contour; a separately selected inner geometry set fills that contour with connected puzzle pieces.
 
-The uploaded image remains a separate visual layer and is clipped by the final geometry.
+The artwork is applied only after the geometry is finalized.
 
-## Top-level categories and starter families
+## V1 scope: nine animal categories
 
-### 1. Animals
-- Mammals: cat, dog, fox, bear, rabbit, deer, elephant, whale.
-- Birds: owl, bird-in-flight, penguin, flamingo, swan.
-- Aquatic: fish, shark, turtle, octopus, seahorse, jellyfish.
-- Insects: butterfly, bee, dragonfly, ladybug, beetle.
-- Reptiles and amphibians: snake, lizard, frog, chameleon.
-- Animal parts / tracks: paw, feather, wing, shell, footprint.
+1. **Farm animals** — horse, cow, sheep, goat, pig, chicken, duck.
+2. **Forest animals** — fox, wolf, deer, bear, rabbit, squirrel, hedgehog.
+3. **Aquatic and marine animals** — whale, dolphin, shark, sea turtle, octopus, seahorse, jellyfish.
+4. **Birds** — eagle, owl, raven, swan, penguin, flamingo, hummingbird.
+5. **African animals** — elephant, giraffe, lion, zebra, rhinoceros, hippopotamus, meerkat.
+6. **Antarctic animals** — emperor penguin, seal, orca, albatross.
+7. **North American mountain animals** — reindeer/caribou, mountain goat, bighorn sheep, mountain lion, grizzly bear, lynx, elk.
+8. **Insects and ground-dwelling / underground creatures** — butterfly, bee, ladybug, ant, dragonfly, spider, scorpion, earthworm, centipede, mole.
+9. **Dinosaurs** — T. rex, triceratops, stegosaurus, brachiosaurus, ankylosaurus, velociraptor.
 
-### 2. Objects
-- Everyday: cup, teapot, key, lamp, chair, umbrella, clock.
-- Tools: hammer, scissors, brush, wrench, pencil.
-- Transport: bicycle, car, train, boat, airplane, rocket.
-- Toys and games: kite, ball, teddy bear, spinning top, blocks.
-- Symbols and accessories: crown, heart-lock, musical note, camera, book.
+These are proposed starter families, not a claim that every listed asset already exists. V1 uses only a curated fixed selection; users cannot create or edit new silhouettes.
 
-### 3. Plants
-- Flowers: daisy, rose, tulip, sunflower, orchid.
-- Leaves: oak, maple, fern, monstera, palm.
-- Trees: pine, oak, willow, bonsai, fruit tree.
-- Fruits and vegetables: apple, pear, citrus, strawberry, pumpkin, mushroom.
-- Botanical structures: branch, vine, seed pod, cactus, sprout.
+## Three coordinated template layers
 
-### 4. Abstract
-- Geometric: starburst, spiral, wave, knot, ring, polygon cluster.
-- Organic: blob, amoeba, flowing ribbon, droplet, cellular form.
-- Fractal / branching: coral, dendritic branch, recursive leaf, radial burst.
-- Symbolic: infinity, labyrinth mark, orbit, sun, moon.
-- Parametric: lissajous loop, Voronoi cell motif, curve lattice.
+### A. Outer silhouette
 
-### 5. Humans
-- Full-body poses: standing, walking, running, sitting, dancing, jumping.
-- Activities: cycling, swimming, playing music, reading, painting, sports poses.
-- Silhouette styles: profile, front, back, paired figures, group silhouette.
-- Body / gesture motifs: hand, face profile, head-and-shoulders, hand gesture.
-- Character archetypes: explorer, musician, athlete, worker, fantasy character.
+The outside contour of the complete puzzle. Examples include a reindeer, wolf, eagle, butterfly or dinosaur.
 
-These are initial catalog families, not a promise that every listed shape is already included as an asset.
+Requirements:
+- One valid, closed, cut-ready outer contour.
+- Normalized viewBox and canonical dimensions.
+- Minimum feature/bridge width and minimum manufacturable detail.
+- Stable ID and version.
+- Preview and asset provenance.
 
-## Template families
+### B. Inner puzzle geometry
 
-Every category should support a shared set of template families:
+The actual puzzle-piece boundaries inside the selected outer silhouette.
 
-1. **Classic silhouette** — immediately recognizable outer contour.
-2. **Minimal silhouette** — reduced contour with fewer narrow details.
-3. **Rounded / soft** — softened corners and smooth Bézier transitions.
-4. **Detailed contour** — more distinctive anatomy or object features.
-5. **Geometric stylization** — figure reconstructed from controlled primitives.
-6. **Organic stylization** — flowing, asymmetric contour.
-7. **Segmented silhouette** — optional internal regions, but still one outer puzzle-piece boundary unless explicitly configured otherwise.
-8. **Parametric variant** — adjustable proportions, pose, rotation, scale and detail level.
+Requirements:
+- Pieces completely fill the outer silhouette.
+- No gaps, overlaps, invalid slivers or disconnected fragments.
+- Every piece has a closed valid contour.
+- Adjacent pieces reference the exact same shared boundary in opposite directions.
+- Piece count, adjacency graph and validation report are stored.
+- The inner piece theme is independent of the outer silhouette category.
 
-A shape can have multiple template variants. Do not create a separate algorithm for every animal or object; use category-specific templates plus reusable geometry operations.
+Example: reindeer outer silhouette + North American mountain animals inner piece set.
 
-## Canonical shape template schema
+### C. Visual artwork
 
-Each template is stored as normalized vector geometry in a unit coordinate space.
+Each template bundle may provide compatible artwork options:
 
-Required fields:
-- `id`: stable identifier, e.g. `animal.fox.classic.v1`
-- `category`: `animal | object | plant | abstract | human`
-- `family`: subcategory such as `mammal`, `flower`, `tool`, `pose`
-- `name`: display name
-- `variant`: `classic | minimal | rounded | detailed | geometric | organic | segmented | parametric`
-- `viewBox`: normalized coordinate bounds
-- `outline`: closed SVG path or equivalent canonical path commands
-- `anchor`: semantic placement anchor (center by default)
-- `parameters`: allowed safe adjustments such as scale, aspect ratio, rotation, smoothing and detail level
-- `constraints`: minimum feature width, minimum neck/bridge width, minimum area, maximum curvature and minimum separation
-- `metadata`: tags, source, author, license, attribution and version
+1. **Thematic fill:** a mountain, forest, ocean or other scene clipped to the outer silhouette.
+2. **Full-figure artwork:** a complete animal image prepared to match the outer silhouette's exact dimensions, aspect ratio, composition and mask.
+3. **User photo:** the user's uploaded image, fitted and clipped to the selected outer silhouette.
 
-Optional fields:
-- `holes`: interior cutouts, only if supported by the selected output format
-- `landmarks`: named points used for controlled deformation
-- `preview`: thumbnail reference
-- `variants`: related template IDs
+The artwork is a visual layer only. It must not affect the piece boundaries.
 
-## Geometry rules
+## Template bundle manifest
 
-1. A figure outline must be a real closed cut contour, not a decorative drawing over a normal puzzle piece.
-2. Figure pieces must be integrated into the complete board partition; surrounding regions must fill the remaining domain.
-3. Shared boundaries are stored once and referenced by adjacent pieces in opposite directions.
-4. Reject or simplify fragile features below configured minimum width.
-5. Reject self-intersections, zero-area paths, open contours and invalid topology.
-6. Maintain a recognizability score separately from geometric validity.
-7. Every generated result must be deterministic for the same template, parameters and seed.
-8. The image layer is applied only after geometry is finalized; image pixels must never influence template selection or placement.
+Each selectable bundle is stored as a fixed, versioned manifest. Suggested structure:
 
-## Template acquisition policy
+    {
+      "id": "na-mountain.reindeer.north-american-wildlife.v1",
+      "version": 1,
+      "category": "north-american-mountain-animals",
+      "outerSilhouette": {
+        "id": "animal.reindeer.outer.v1",
+        "asset": "silhouettes/reindeer.svg",
+        "viewBox": "0 0 1200 800"
+      },
+      "innerGeometry": {
+        "id": "pieces.north-american-wildlife.v1",
+        "asset": "geometry/north-american-wildlife.json",
+        "pieceCount": 48
+      },
+      "dimensions": {
+        "width": 1200,
+        "height": 800,
+        "aspectRatio": 1.5,
+        "unit": "normalized"
+      },
+      "artworkOptions": [
+        {
+          "id": "art.mountain-forest.v1",
+          "mode": "thematic-fill",
+          "asset": "artwork/mountain-forest.webp",
+          "fit": "cover"
+        },
+        {
+          "id": "art.reindeer-full-figure.v1",
+          "mode": "full-figure",
+          "asset": "artwork/reindeer-full-figure.webp",
+          "fit": "silhouette-aligned"
+        }
+      ],
+      "validation": {
+        "geometry": "pending",
+        "coverage": "pending",
+        "artworkFit": "pending"
+      }
+    }
 
-Prefer reusable parametric templates or assets with explicit permissive licenses. Before importing any asset, record:
-- exact upstream repository and file path;
-- SPDX license and any attribution/share-alike obligations;
-- whether commercial use and modification are allowed;
-- whether the asset is an actual silhouette suitable for a closed cut contour;
-- any required transformation or cleanup.
+This is an illustrative schema. Actual assets and validation statuses must be recorded only after they are created and tested.
 
-Do not copy assets from repositories with unclear licensing. Do not assume an illustration SVG is cut-ready: simplify it, normalize it, validate its outline, and record provenance.
+## Compatibility and selection rules
 
-## Initial implementation strategy
+- Outer silhouette, inner geometry theme and artwork are independent selection axes.
+- Only dimensionally compatible, validated combinations are exposed as ready-to-use template bundles.
+- A shared normalized coordinate system is used for the silhouette, inner pieces and artwork mask.
+- Artwork variants must include their exact fit/crop transform; do not assume two images fit merely because their filenames or subject names match.
+- A user upload uses the selected outer silhouette's mask and fit rules.
+- The template registry stores a finite, curated catalog. No user-defined template builder or AI template generator is included in V1.
 
-1. Implement the canonical schema and template registry.
-2. Add a small curated starter set across all five categories.
-3. Build import/normalization and SVG path validation.
-4. Add template variants through parameterized transforms and controlled Bézier deformation.
-5. Integrate figure outlines into the geometry core and fill the remaining board with the selected base style (Organic, Maze, Dendrite, Handcrafted or Voronoi).
-6. Add a browser catalog with category, family, variant and difficulty filters.
+## Standard dimensions
 
-## Candidate open-source references to evaluate
+Every template records:
+- canonical viewBox, width and height;
+- aspect ratio;
+- normalized geometry coordinates;
+- supported output size presets;
+- minimum feature width and bridge width;
+- minimum piece area;
+- artwork mask and crop/fit transform.
 
-These are research candidates, not approved dependencies or imported assets:
+All geometry and artwork variants in a bundle must resolve to the same canonical canvas dimensions.
 
-- Grida Standard Library: https://github.com/gridaco/library — CC0 asset catalog; inspect individual shape/illustration suitability.
-- Kitbitz assets: https://github.com/CaptExcellent/kits-library-assets — CC0 illustrated kits; illustrations may need conversion to cut-safe silhouettes.
-- Animal Icons: https://github.com/jonnymccullagh/animal_icons — animal SVG source; reported share-alike/copyleft obligation means review exact license before reuse.
-- Patterin: https://github.com/neurofuzzy/patterin — procedural 2D vector geometry, patterns and tessellations; useful for abstract and generative families.
-- expressive-shapes: https://github.com/amansxcalibur/expressive-shapes — 30+ parametric shape presets and Bézier morphing; GPL-3.0, so evaluate compatibility before adoption.
-- Geomerative: https://github.com/rikrd/geomerative — SVG/font contour extraction and geometry reference; GPL-3.0 and Processing-oriented.
+## Geometry validation
 
-No candidate should be adopted solely because it contains SVG files. License compatibility, cut-contour quality and topology integration must be verified first.
+A bundle cannot be marked selectable until:
+1. The outer contour is closed, simple and valid.
+2. Every inner piece has a closed, valid contour.
+3. Every piece lies within the outer silhouette.
+4. The union of pieces equals the outer silhouette within defined numeric tolerance.
+5. No gaps or overlaps exist.
+6. Shared boundaries match exactly and adjacency is connected as intended.
+7. Minimum piece area and manufacturable feature constraints pass.
+8. Artwork dimensions, mask and fit transform match the bundle.
+
+## Asset and license policy
+
+Before importing each silhouette or artwork asset, record:
+- exact upstream source and file path;
+- SPDX license and attribution requirements;
+- commercial-use and modification permissions;
+- whether it is suitable for a closed cut contour or only for visual artwork;
+- any cleanup or transformation applied.
+
+Do not import assets with unclear licensing. Silhouette licensing and artwork licensing must be tracked independently.
+
+## V1 workflow
+
+1. Curate the finite animal category catalog.
+2. Prepare each outer silhouette as a normalized, cut-ready vector.
+3. Prepare compatible inner puzzle geometry for the chosen theme.
+4. Create thematic-fill and full-figure artwork variants at the bundle's canonical dimensions.
+5. Validate geometry, coverage, topology, manufacturing constraints and artwork fit.
+6. Save the complete bundle manifest and assets in the fixed template library.
+7. In the product, the user selects a ready bundle and optionally uploads a personal photo.
+
+No dynamic shape authoring, AI-generated template creation or user editing of silhouette geometry is part of V1.
