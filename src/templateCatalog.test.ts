@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { animalCategories, fixedTemplates } from "./templateCatalog";
+
+describe("fixed animal template catalog", () => {
+  it("contains the nine approved animal categories", () => {
+    expect(animalCategories).toHaveLength(9);
+    expect(animalCategories.map(category => category.id)).toContain("north-american-mountain");
+    expect(animalCategories.map(category => category.id)).toContain("insects-underground");
+  });
+
+  it("keeps the reindeer bundle dimensions and artwork options aligned", () => {
+    const reindeer = fixedTemplates.find(template => template.id === "na-mountain.reindeer.v1");
+    expect(reindeer).toBeDefined();
+    expect(reindeer?.dimensions).toEqual({ width: 1000, height: 700, viewBox: "0 0 1000 700" });
+    expect(reindeer?.artworkOptions.map(option => option.mode)).toEqual(["thematic-fill", "full-figure"]);
+    expect(reindeer?.innerCategory).toBe("north-american-mountain");
+    expect(reindeer?.innerGeometryStatus).toBe("preview-only");
+  });
+});
