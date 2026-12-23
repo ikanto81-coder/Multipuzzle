@@ -1,6 +1,6 @@
-export type CutStyle = "grid" | "angular" | "classic";
+export type CutStyle = "grid" | "angular" | "classic" | "organic" | "handcrafted";
 export type EdgeUse = { edgeId: string; reversed: boolean };
-export type CutEdge = { id: string; a: { x: number; y: number }; b: { x: number; y: number }; kind: "outer" | "grid" | "angular" | "tab"; ownerPieceIds: number[] };
+export type CutEdge = { id: string; a: { x: number; y: number }; b: { x: number; y: number }; kind: "outer" | "grid" | "angular" | "tab" | "organic" | "handcrafted"; ownerPieceIds: number[] };
 export type CutPiece = { id: number; row: number; col: number; path: string; edges: EdgeUse[] };
 export type CutPattern = { width: number; height: number; rows: number; cols: number; style: CutStyle; pieces: CutPiece[]; edges: CutEdge[] };
 
@@ -28,7 +28,7 @@ export function generateCutPattern(style: CutStyle, rows = 6, cols = 8, width = 
     const a = axis === "h" ? point(col * dx, row * dy) : point(col * dx, row * dy);
     const b = axis === "h" ? point((col + 1) * dx, row * dy) : point(col * dx, (row + 1) * dy);
     const outer = axis === "h" ? row === 0 || row === safeRows : col === 0 || col === safeCols;
-    const edge: CutEdge = { id, a, b, kind: outer ? "outer" : style === "grid" ? "grid" : style === "angular" ? "angular" : "tab", ownerPieceIds: [] };
+    const edge: CutEdge = { id, a, b, kind: outer ? "outer" : style === "grid" ? "grid" : style === "angular" ? "angular" : style === "handcrafted" ? "handcrafted" : style === "organic" ? "organic" : "tab", ownerPieceIds: [] };
     edges.push(edge); edgeMap.set(id, edge); return edge;
   }
   function edgeCommand(edge: CutEdge, reversed: boolean): string {
@@ -41,7 +41,7 @@ export function generateCutPattern(style: CutStyle, rows = 6, cols = 8, width = 
     const ny = horizontal ? -sign : 0;
     const length = horizontal ? dx : dy;
     const amplitude = Math.min(length * 0.19, (horizontal ? dy : dx) * 0.22) * (0.82 + rand(edge.id.length + parseInt(edge.id.split(":")[1], 10)) * 0.25);
-    if (edge.kind === "angular") {
+    if (edge.kind === "angular" || edge.kind === "handcrafted") {
       const p1 = point(start.x + (end.x - start.x) * 0.34 + nx * amplitude, start.y + (end.y - start.y) * 0.34 + ny * amplitude);
       const p2 = point(start.x + (end.x - start.x) * 0.66 + nx * amplitude, start.y + (end.y - start.y) * 0.66 + ny * amplitude);
       return `L ${fmt(p1.x)} ${fmt(p1.y)} L ${fmt(p2.x)} ${fmt(p2.y)} L ${fmt(end.x)} ${fmt(end.y)}`;
