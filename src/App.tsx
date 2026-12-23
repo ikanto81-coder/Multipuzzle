@@ -76,10 +76,10 @@ export default function App() {
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
           <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); }}>
-            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik çokgen hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Kavisli</option><option value="handcrafted">Handcrafted · Asimetrik</option>
+            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Kavisli</option><option value="handcrafted">Handcrafted · Asimetrik</option>
           </select>
           <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => setUseSharedEdgeEngine(!useSharedEdgeEngine)}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
-          <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini ortak kenar grafiğine dönüştürür.</small>
+          <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini tekil ve komşularca paylaşılan organik eğrilere dönüştürür.</small>
         </div>}
 
         {style === "figural" ? <>
