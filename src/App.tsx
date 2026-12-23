@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
+import FigureLibraryAdmin from "./FigureLibraryAdmin";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
@@ -14,6 +15,7 @@ const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
 const reindeerPath = "M250 275 C218 266 191 245 181 218 C166 178 186 140 222 128 C248 119 276 127 294 147 C311 128 320 102 314 72 C342 91 354 119 346 148 C369 126 392 107 421 101 C410 133 390 158 365 176 C402 176 428 197 431 225 C435 258 411 284 377 293 L348 300 C372 321 395 345 412 370 C470 338 545 325 625 339 C693 351 742 382 773 423 C798 457 800 495 781 519 L759 548 L751 650 L714 650 L704 544 L645 541 L631 650 L594 650 L595 530 C535 543 474 539 419 519 L395 650 L358 650 L368 500 C330 478 300 442 287 398 C277 365 277 328 290 299 C275 292 261 284 250 275 Z M314 296 C330 315 350 333 375 346 C394 356 412 361 432 362 L421 403 C397 411 370 411 345 402 C324 394 307 381 294 364 Z M286 650 L249 650 L249 554 L220 529 L241 499 L285 525 L286 650 Z";
 
 export default function App() {
+  const [showFigureAdmin, setShowFigureAdmin] = useState(false);
   const [style, setStyle] = useState<PuzzleStyle>("organic");
   const [count, setCount] = useState(80);
   const [seed, setSeed] = useState(17);
@@ -54,7 +56,8 @@ export default function App() {
   }
 
   return <main className="app-shell">
-    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><span className="version">Prototype 0.2</span></header>
+    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><button className="admin-launch" onClick={() => setShowFigureAdmin(true)}>Figür kütüphanesi</button><span className="version">Prototype 0.3</span></header>
+    {showFigureAdmin && <FigureLibraryAdmin onClose={() => setShowFigureAdmin(false)} /> }
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
     <section className="workspace">
       <aside className="controls">
