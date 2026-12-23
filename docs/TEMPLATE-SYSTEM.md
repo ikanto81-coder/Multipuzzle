@@ -1,0 +1,72 @@
+# Fixed Template System
+
+## Product model
+
+A ready-to-use figural puzzle template is a fixed bundle of three coordinated layers:
+
+1. **Outer silhouette:** the real, closed outside cut contour of the complete puzzle.
+2. **Inner puzzle geometry:** the prebuilt piece boundaries that completely fill the outer silhouette.
+3. **Visual artwork:** one or more images aligned to the silhouette, or a user-uploaded photo.
+
+These layers are independently selectable at the catalog level but are packaged together only when their dimensions and geometry are validated as compatible.
+
+## Independent choices
+
+- Outer silhouette choice determines the overall puzzle shape (for example, reindeer).
+- Inner geometry choice determines the motif/category represented by the puzzle pieces (for example, North American mountain animals).
+- Artwork choice determines what image appears inside the silhouette.
+
+This allows combinations such as:
+
+**Reindeer outer silhouette + North American wildlife-shaped inner pieces + mountain-and-forest thematic artwork.**
+
+The same silhouette may offer a second artwork option: a complete reindeer image prepared to the exact same silhouette mask and dimensions.
+
+## Artwork modes
+
+1. **Thematic fill:** a scene such as mountains, forest, ocean or sky is clipped to the outer silhouette.
+2. **Full-figure artwork:** a complete animal image whose canvas, proportions, crop and mask are prepared to match the outer silhouette exactly.
+3. **User upload:** the user's own photo is fitted and clipped using the selected template's stored mask and fit rules.
+
+Artwork never creates or changes geometry.
+
+## Fixed bundle contents
+
+Every bundle stores:
+- stable bundle ID and version;
+- outer silhouette asset ID, SVG path, viewBox and dimensions;
+- inner geometry asset ID, piece paths, piece count and adjacency/shared-edge data;
+- artwork option IDs, source assets, mode and exact crop/fit transforms;
+- canonical canvas dimensions and aspect ratio;
+- minimum feature width, bridge width and piece-area constraints;
+- validation status for contour validity, coverage, gaps, overlaps, connectivity and artwork alignment;
+- provenance and license metadata for each silhouette and artwork asset.
+
+## Catalog rules
+
+- V1 contains nine animal categories: farm, forest, aquatic/marine, birds, African, Antarctic, North American mountain animals, insects/ground-dwelling/underground creatures, and dinosaurs.
+- The same categories can supply outer silhouettes or inner-piece themes.
+- Outer and inner categories are independent; they do not need to match.
+- Only prebuilt, dimension-compatible and validated bundles are selectable.
+- Users select a finished template and may upload a photo. They cannot create, edit or request AI-generated silhouettes in V1.
+- New template authoring is an offline curation process. Once validated, the assets and manifest are stored and reused.
+
+## Preparation sequence
+
+1. Create and normalize an outer silhouette.
+2. Prepare the inner puzzle partition to fill that exact silhouette.
+3. Create thematic-fill and/or full-figure artwork options at the same canonical dimensions.
+4. Validate geometry, topology, manufacturing constraints and artwork fit.
+5. Store the bundle manifest and assets in the fixed catalog.
+6. Expose the bundle to the user only after all required validation passes.
+
+## Example bundle
+
+A reindeer bundle can contain:
+- reindeer outer contour;
+- inner geometry themed with North American mountain animals;
+- mountain-and-forest scene clipped to the reindeer mask;
+- optional full reindeer artwork aligned to the same mask;
+- normalized dimensions and validated piece topology.
+
+This example defines the intended structure. It is not a claim that the assets have already been produced.
