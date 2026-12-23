@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {publishFigure,validateFigureAsset,validateFigureManifest,type FigureAsset,type FigureManifest} from "./figureLibrary";
+import {publishFigure,validateFigureAsset,validateFigureManifest,type FigureAsset} from "./figureLibrary";
 const base:FigureAsset={id:"african-elephant",version:1,name:"African Elephant",slug:"african-elephant",category:"african",tags:["elephant","africa"],roles:["outer-silhouette","inner-piece"],format:"svg",assetPath:"/figures/african/african-elephant.svg",previewPath:"/figures/african/african-elephant-preview.svg",source:{name:"Original artwork",url:"https://example.org/elephant",creator:"Studio",license:"CC0-1.0",commercialUseAllowed:true},geometry:{viewBox:"0 0 1000 700",closedContour:true,componentCount:1,hasHoles:false,normalized:true},status:"review",createdAt:"2026-01-01T00:00:00Z",updatedAt:"2026-01-01T00:00:00Z"};
 describe("figure library",()=>{
  it("accepts a complete documented figure",()=>expect(validateFigureAsset(base)).toEqual([]));
