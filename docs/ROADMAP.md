@@ -28,7 +28,10 @@
 - [x] Define thematic-fill, full-figure and user-upload artwork modes.
 - [x] Define dimensioned, versioned template bundle metadata.
 - [ ] Implement the fixed template manifest schema and registry.
-- [ ] Prepare a small proof-of-concept bundle (reindeer outer silhouette + North American wildlife inner pieces).
+- [x] Create the first reindeer outer-silhouette SVG and two dimension-matched artwork options (thematic landscape and full-figure illustration).
+- [x] Add the first fixed-template catalog entry and Figural UI preview selector.
+- [ ] Replace the temporary clipped Voronoi preview with real, closed animal-shaped inner-piece geometry for the North American wildlife theme.
+- [ ] Validate the complete reindeer bundle for closed contours, coverage, overlaps, shared edges and artwork alignment.
 - [ ] Validate closed contours, coverage, overlaps, shared edges and artwork alignment.
 - [ ] Curate and license-audit the V1 silhouette and artwork assets.
 - [ ] Prepare the remaining fixed template bundles category by category.
