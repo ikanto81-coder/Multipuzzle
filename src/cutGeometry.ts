@@ -1,7 +1,7 @@
 import { generatePuzzle } from "./geometry";
 export type CutStyle = "grid" | "angular" | "classic" | "organic" | "handcrafted" | "voronoi";
 export type EdgeUse = { edgeId: string; reversed: boolean };
-export type CutEdge = { id: string; a: { x: number; y: number }; b: { x: number; y: number }; kind: "outer" | "grid" | "angular" | "tab" | "organic" | "handcrafted" | "voronoi"; ownerPieceIds: number[] };
+export type CutEdge = { id: string; a: { x: number; y: number }; b: { x: number; y: number }; control1?: { x: number; y: number }; control2?: { x: number; y: number }; kind: "outer" | "grid" | "angular" | "tab" | "organic" | "handcrafted" | "voronoi"; ownerPieceIds: number[] };
 export type CutPiece = { id: number; row: number; col: number; path: string; edges: EdgeUse[] };
 export type CutPattern = { width: number; height: number; rows: number; cols: number; style: CutStyle; pieces: CutPiece[]; edges: CutEdge[] };
 
@@ -90,7 +90,7 @@ export function validateCutPattern(pattern: CutPattern) {
 }
 
 
-/** Converts the independently clipped Voronoi cells into one canonical edge graph. */
+/** Converts Voronoi cells into a canonical graph with shared, gently curved organic seams. */
 export function generateVoronoiCutPattern(count = 80, seed = 17, width = 1000, height = 700): CutPattern {
   const geometry = generatePuzzle("voronoi", count, seed, width, height);
   const edges: CutEdge[] = [];
@@ -117,16 +117,40 @@ export function generateVoronoiCutPattern(count = 80, seed = 17, width = 1000, h
       const forward = vertexKey(a) === vertexKey(edge.a);
       uses.push({ edgeId: id, reversed: !forward });
     }
-    const first = cell.points[0];
-    const path = `M ${fmt(first.x)} ${fmt(first.y)} ${uses.map(use => {
+    pieces.push({ id: cell.id, row: -1, col: -1, path: "", edges: uses });
+  }
+
+  // Only internal seams curve. Their control points live on the canonical edge,
+  // so both neighboring pieces render exactly the same curve in opposite directions.
+  for (const edge of edges) {
+    if (edge.ownerPieceIds.length === 1) {
+      edge.kind = "outer";
+      continue;
+    }
+    if (edge.ownerPieceIds.length !== 2) continue;
+    const dx = edge.b.x - edge.a.x, dy = edge.b.y - edge.a.y;
+    const length = Math.hypot(dx, dy);
+    const hash = Array.from(edge.id).reduce((value, char) => Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0, seed >>> 0);
+    const sign = hash % 2 === 0 ? 1 : -1;
+    const amplitude = Math.min(length * 0.055, Math.min(width, height) * 0.012) * sign;
+    const nx = -dy / (length || 1), ny = dx / (length || 1);
+    edge.control1 = { x: edge.a.x + dx / 3 + nx * amplitude, y: edge.a.y + dy / 3 + ny * amplitude };
+    edge.control2 = { x: edge.a.x + dx * 2 / 3 + nx * amplitude, y: edge.a.y + dy * 2 / 3 + ny * amplitude };
+    edge.kind = "organic";
+  }
+
+  for (const piece of pieces) {
+    const firstEdge = edgeMap.get(piece.edges[0].edgeId)!;
+    const first = piece.edges[0].reversed ? firstEdge.b : firstEdge.a;
+    const commands = piece.edges.map(use => {
       const edge = edgeMap.get(use.edgeId)!;
       const end = use.reversed ? edge.a : edge.b;
-      return `L ${fmt(end.x)} ${fmt(end.y)}`;
-    }).join(" ")} Z`;
-    pieces.push({ id: cell.id, row: -1, col: -1, path, edges: uses });
-  }
-  for (const edge of edges) {
-    if (edge.ownerPieceIds.length === 1) edge.kind = "outer";
+      if (edge.kind !== "organic" || !edge.control1 || !edge.control2) return `L ${fmt(end.x)} ${fmt(end.y)}`;
+      const c1 = use.reversed ? edge.control2 : edge.control1;
+      const c2 = use.reversed ? edge.control1 : edge.control2;
+      return `C ${fmt(c1.x)} ${fmt(c1.y)} ${fmt(c2.x)} ${fmt(c2.y)} ${fmt(end.x)} ${fmt(end.y)}`;
+    });
+    piece.path = `M ${fmt(first.x)} ${fmt(first.y)} ${commands.join(" ")} Z`;
   }
   return { width, height, rows: 1, cols: pieces.length, style: "voronoi", pieces, edges };
 }
