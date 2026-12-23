@@ -28,18 +28,17 @@ export function generateCutPattern(style: CutStyle, rows = 6, cols = 8, width = 
     const a = axis === "h" ? point(col * dx, row * dy) : point(col * dx, row * dy);
     const b = axis === "h" ? point((col + 1) * dx, row * dy) : point(col * dx, (row + 1) * dy);
     const outer = axis === "h" ? row === 0 || row === safeRows : col === 0 || col === safeCols;
-    const edge: CutEdge = { id, a, b, kind: outer || style === "grid" ? "outer" : style === "angular" ? "angular" : "tab", ownerPieceIds: [] };
+    const edge: CutEdge = { id, a, b, kind: outer ? "outer" : style === "grid" ? "grid" : style === "angular" ? "angular" : "tab", ownerPieceIds: [] };
     edges.push(edge); edgeMap.set(id, edge); return edge;
   }
   function edgeCommand(edge: CutEdge, reversed: boolean): string {
     const start = reversed ? edge.b : edge.a;
     const end = reversed ? edge.a : edge.b;
-    if (edge.kind === "outer") return `L ${fmt(end.x)} ${fmt(end.y)}`;
+    if (edge.kind === "outer" || edge.kind === "grid") return `L ${fmt(end.x)} ${fmt(end.y)}`;
     const horizontal = edge.id.startsWith("h:");
     const sign = (parseInt(edge.id.split(":")[1], 10) + parseInt(edge.id.split(":")[2], 10)) % 2 === 0 ? 1 : -1;
-    const direction = reversed ? -1 : 1;
-    const nx = horizontal ? 0 : sign * direction;
-    const ny = horizontal ? -sign * direction : 0;
+    const nx = horizontal ? 0 : sign;
+    const ny = horizontal ? -sign : 0;
     const length = horizontal ? dx : dy;
     const amplitude = Math.min(length * 0.19, (horizontal ? dy : dx) * 0.22) * (0.82 + rand(edge.id.length + parseInt(edge.id.split(":")[1], 10)) * 0.25);
     if (edge.kind === "angular") {
