@@ -148,8 +148,10 @@ export function generateVoronoiCutPattern(count = 80, seed = 17, width = 1000, h
     const sign = hash % 2 === 0 ? 1 : -1;
     const amplitude = Math.min(length * 0.055, Math.min(width, height) * 0.012) * sign;
     const nx = -dy / (length || 1), ny = dx / (length || 1);
-    edge.control1 = { x: edge.a.x + dx / 3 + nx * amplitude, y: edge.a.y + dy / 3 + ny * amplitude };
-    edge.control2 = { x: edge.a.x + dx * 2 / 3 + nx * amplitude, y: edge.a.y + dy * 2 / 3 + ny * amplitude };
+    const clampX = (value: number) => Math.max(0, Math.min(width, value));
+    const clampY = (value: number) => Math.max(0, Math.min(height, value));
+    edge.control1 = { x: clampX(edge.a.x + dx / 3 + nx * amplitude), y: clampY(edge.a.y + dy / 3 + ny * amplitude) };
+    edge.control2 = { x: clampX(edge.a.x + dx * 2 / 3 + nx * amplitude), y: clampY(edge.a.y + dy * 2 / 3 + ny * amplitude) };
     edge.kind = "organic";
   }
 
