@@ -4,7 +4,8 @@ import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
-import AdminTestCenter from "./AdminTestCenter";\nimport { generateIndependentCutPattern } from "./independentCutEngines";
+import AdminTestCenter from "./AdminTestCenter";
+import { generateIndependentCutPattern } from "./independentCutEngines";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
