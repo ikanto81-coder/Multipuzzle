@@ -102,16 +102,27 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
     pieces.push({id,row:-1,col:-1,path:"",edges:uses});
   });
   for(const edge of edges){
-    if(edge.ownerPieceIds.length===1)edge.kind="outer";
-    else if(style==="maze")edge.kind="grid";
-    else if(style==="dendrite")edge.kind="handcrafted";
-    else edge.kind="organic";
+    if(edge.ownerPieceIds.length===1){edge.kind="outer";continue;}
+    if(style==="maze"){edge.kind="grid";continue;}
+    if(style==="dendrite"){edge.kind="handcrafted";continue;}
+    edge.kind="organic";
+    const dx=edge.b.x-edge.a.x,dy=edge.b.y-edge.a.y,length=Math.hypot(dx,dy);
+    const hash=Array.from(edge.id).reduce((value,char)=>Math.imul(value^char.charCodeAt(0),16777619)>>>0,seed>>>0);
+    const sign=hash%2===0?1:-1,amplitude=Math.min(length*.045,Math.min(width,height)*.009)*sign;
+    const nx=-dy/(length||1),ny=dx/(length||1);
+    edge.control1={x:q(edge.a.x+dx/3+nx*amplitude),y:q(edge.a.y+dy/3+ny*amplitude)};
+    edge.control2={x:q(edge.a.x+dx*2/3+nx*amplitude),y:q(edge.a.y+dy*2/3+ny*amplitude)};
   }
   const lookup=new Map(edges.map(edge=>[edge.id,edge]));
   for(const piece of pieces){
     const first=lookup.get(piece.edges[0].edgeId)!;
     const start=piece.edges[0].reversed?first.b:first.a;
-    const commands=piece.edges.map(use=>{const edge=lookup.get(use.edgeId)!;const end=use.reversed?edge.a:edge.b;return `L ${q(end.x)} ${q(end.y)}`;});
+    const commands=piece.edges.map(use=>{
+      const edge=lookup.get(use.edgeId)!,finish=use.reversed?edge.a:edge.b;
+      if(edge.kind!=="organic"||!edge.control1||!edge.control2)return `L ${q(finish.x)} ${q(finish.y)}`;
+      const c1=use.reversed?edge.control2:edge.control1,c2=use.reversed?edge.control1:edge.control2;
+      return `C ${q(c1.x)} ${q(c1.y)} ${q(c2.x)} ${q(c2.y)} ${q(finish.x)} ${q(finish.y)}`;
+    });
     piece.path=`M ${q(start.x)} ${q(start.y)} ${commands.join(" ")} Z`;
   }
   return {width,height,rows:1,cols:pieces.length,style,pieces,edges};
@@ -125,18 +136,29 @@ export function generateIndependentCutPattern(style:IndependentStyle,count=80,se
 
 
 function parseLinearPath(path:string):Poly {
-  const tokens=path.match(/[MLZ]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
+  const tokens=path.match(/[MLCZ]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
   const points:Poly=[];
-  let i=0,command="";
+  let i=0,command="",current:Point={x:0,y:0};
+  const readPoint=():Point=>{
+    if(i+1>=tokens.length)throw new Error("Malformed piece path.");
+    const x=Number(tokens[i++]),y=Number(tokens[i++]);
+    if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error("Non-finite piece coordinate.");
+    return {x,y};
+  };
   while(i<tokens.length){
     const token=tokens[i++];
     if(token==="Z")break;
-    if(token==="M"||token==="L"){command=token;continue;}
-    if(!command||i>=tokens.length)throw new Error("Malformed linear piece path.");
-    const x=Number(token),y=Number(tokens[i++]);
-    if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error("Non-finite piece coordinate.");
-    points.push({x,y});
-    command="L";
+    if(token==="M"||token==="L"||token==="C"){command=token;continue;}
+    if(command==="M"||command==="L"){current=readPoint();points.push(current);command="L";continue;}
+    if(command==="C"){
+      const c1=readPoint(),c2=readPoint(),finish=readPoint(),origin=current;
+      for(let step=1;step<=12;step++){
+        const t=step/12,u=1-t;
+        points.push({x:u*u*u*origin.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*finish.x,y:u*u*u*origin.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*finish.y});
+      }
+      current=finish;continue;
+    }
+    throw new Error("Malformed piece path command.");
   }
   if(points.length<3)throw new Error("Piece outline has fewer than three vertices.");
   return points;
