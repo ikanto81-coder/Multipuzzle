@@ -5,6 +5,10 @@ describe("independent Organic, Maze and Dendrite cut engines", () => {
   it.each(["organic", "maze", "dendrite"] as IndependentStyle[])("%s creates a deterministic reciprocal partition", style => {
     const pattern = generateIndependentCutPattern(style, 64, 2026, 1000, 700);
     const result = validateIndependentCutPattern(pattern);
+    if (style === "maze") {
+      expect(pattern.mazeTopology).toBeDefined();
+      expect(pattern.mazeTopology?.passages).toHaveLength(pattern.mazeTopology!.columns * pattern.mazeTopology!.rows - 1);
+    } else expect(pattern.mazeTopology).toBeUndefined();
     expect(result.valid, result.issues.join("\\n")).toBe(true);
     expect(pattern.pieces.length).toBeGreaterThanOrEqual(4);
     expect(pattern.edges.every(edge => edge.ownerPieceIds.length === 1 || edge.ownerPieceIds.length === 2)).toBe(true);
