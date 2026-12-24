@@ -62,4 +62,10 @@ The presets are starting points only. Physical dimensions are evaluated after th
 
 ## Current status
 
-The existing `generatePuzzle` function is a Voronoi-like convex partition with style-dependent seed placement. It does not yet implement distinct Classic, Angular, Grid, Organic, Maze, Handcrafted, Figural or Dendrite cut engines. The library labels and compatibility targets must not be presented as completed geometry.
+- The shared-edge cut engine implements Grid, Angular, Classic, Organic-style grid seams and Handcrafted-style grid seams over a rectangular adjacency graph. The Organic and Handcrafted grid modes are still variations of rectangular adjacency, not independent irregular tessellations.
+- Voronoi cells are converted into a canonical edge graph. Internal Voronoi boundaries are represented once and rendered as shared cubic curves; the board perimeter remains uncurved.
+- The cut validator checks reciprocal edge use, owner metadata consistency, duplicate edge IDs, non-finite coordinates and incomplete curve definitions. Tests also check that organic curve control points remain within the board.
+- The legacy `generatePuzzle` function still creates convex Voronoi-like cells with style-dependent seed placement. It is not a dedicated implementation of Maze, Dendrite, Figural or Radial.
+- Figural motif insertion, silhouette clipping with topology preservation, true irregular Organic tessellation, transition adapters, kerf compensation and machine-specific manufacturing validation remain future work.
+
+A style must not be described as production-ready or laser-ready until its own geometry, visual fixtures, coverage/overlap validation and manufacturing constraints have been verified.
