@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
-import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
+import type { CutStyle } from "./cutGeometry";
+import { generateStyleCutPattern, validateStyleCutPattern } from "./styleAdapters";
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
-import { generateIndependentCutPattern, validateIndependentCutPattern } from "./independentCutEngines";
 import { mazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
@@ -35,10 +35,8 @@ export default function App() {
   const artwork = template.artworkOptions.find(item => item.mode === artworkMode) ?? template.artworkOptions[0];
   const geometry = useMemo(() => generatePuzzle(style === "figural" ? "voronoi" : style, count, seed), [style, count, seed]);
   const validation = useMemo(() => validateGeometry(geometry), [geometry]);
-  const cutCols = Math.max(2, Math.ceil(Math.sqrt(count * 1000 / 700)));
-  const cutRows = Math.max(2, Math.ceil(count / cutCols));
-  const cutPattern = useMemo(() => cutStyle === "voronoi" ? generateVoronoiCutPattern(count, seed, 1000, 700) : cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? generateIndependentCutPattern(cutStyle, count, seed, 1000, 700) : generateCutPattern(cutStyle, cutRows, cutCols, 1000, 700, seed), [cutStyle, cutRows, cutCols, count, seed]);
-  const cutValidation = useMemo(() => cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? validateIndependentCutPattern(cutPattern) : validateCutPattern(cutPattern), [cutPattern, cutStyle]);
+  const cutPattern = useMemo(() => generateStyleCutPattern(cutStyle, count, seed, 1000, 700), [cutStyle, count, seed]);
+  const cutValidation = useMemo(() => validateStyleCutPattern(cutPattern), [cutPattern]);
   const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
   const mazeTopology = cutPattern.mazeTopology;
   const mazePassagePaths = useMemo(() => mazeTopology ? mazePassagePaths(mazeTopology, 1000, 700) : [], [mazeTopology]);
