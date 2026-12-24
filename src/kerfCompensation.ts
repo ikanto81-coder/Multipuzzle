@@ -1,4 +1,4 @@
-import type { CutPattern, CutEdge } from "./cutGeometry";
+import type { CutPattern } from "./cutGeometry";
 
 export type KerfCompensationMode = "controller";
 export type KerfToolpath = {
