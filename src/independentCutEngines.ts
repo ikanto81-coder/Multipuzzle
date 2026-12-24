@@ -125,7 +125,7 @@ export function generateIndependentCutPattern(style:IndependentStyle,count=80,se
 
 
 function parseLinearPath(path:string):Poly {
-  const tokens=path.match(/[MLZ]|-?(?:\\d+\\.?\\d*|\\.\\d+)/g) ?? [];
+  const tokens=path.match(/[MLZ]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
   const points:Poly=[];
   let i=0,command="";
   while(i<tokens.length){
