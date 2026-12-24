@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
+
+describe("independent Organic, Maze and Dendrite cut engines", () => {
+  it.each(["organic", "maze", "dendrite"] as IndependentStyle[])("%s creates a deterministic reciprocal partition", style => {
+    const pattern = generateIndependentCutPattern(style, 64, 2026, 1000, 700);
+    const result = validateIndependentCutPattern(pattern);
+    expect(result.valid, result.issues.join("\\n")).toBe(true);
+    expect(pattern.pieces.length).toBeGreaterThanOrEqual(4);
+    expect(pattern.edges.every(edge => edge.ownerPieceIds.length === 1 || edge.ownerPieceIds.length === 2)).toBe(true);
+    expect(pattern.edges.some(edge => edge.ownerPieceIds.length === 2)).toBe(true);
+    const second = generateIndependentCutPattern(style, 64, 2026, 1000, 700);
+    expect(second.pieces.map(piece => piece.path)).toEqual(pattern.pieces.map(piece => piece.path));
+  });
+
+  it("produces different geometry families rather than relabeling one generator", () => {
+    const organic = generateIndependentCutPattern("organic", 48, 7);
+    const maze = generateIndependentCutPattern("maze", 48, 7);
+    const dendrite = generateIndependentCutPattern("dendrite", 48, 7);
+    expect(organic.pieces.map(p => p.path)).not.toEqual(maze.pieces.map(p => p.path));
+    expect(maze.pieces.map(p => p.path)).not.toEqual(dendrite.pieces.map(p => p.path));
+    expect(organic.pieces.map(p => p.path)).not.toEqual(dendrite.pieces.map(p => p.path));
+  });
+
+  it("keeps all generated edge vertices within board bounds", () => {
+    const width=720,height=480;
+    for (const style of ["organic","maze","dendrite"] as IndependentStyle[]) {
+      const pattern=generateIndependentCutPattern(style,80,91,width,height);
+      for (const edge of pattern.edges) for (const p of [edge.a,edge.b]) {
+        expect(p.x).toBeGreaterThanOrEqual(0); expect(p.x).toBeLessThanOrEqual(width);
+        expect(p.y).toBeGreaterThanOrEqual(0); expect(p.y).toBeLessThanOrEqual(height);
+      }
+    }
+  });
+});
