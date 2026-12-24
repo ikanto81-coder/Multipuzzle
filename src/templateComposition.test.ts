@@ -45,7 +45,7 @@ describe("composable template geometry", () => {
     expect(compositionArea(composition)).toBeCloseTo(10000);
     expect(validateComposition(composition).valid).toBe(true);
   });
-
+});
   it("rejects overlapping or incomplete combinations", () => {
     const composition = composeTemplates(
       [left],
@@ -60,7 +60,6 @@ describe("composable template geometry", () => {
       { templateId: "missing", transform: { x: 0, y: 0, scale: 1, rotation: 0 } }
     ], 100, 100)).toThrow("Unknown template");
   });
-});
   it("clips a composed cut plan to a reviewed outer silhouette", () => {
     const composition = composeTemplates(
       [left, right],
