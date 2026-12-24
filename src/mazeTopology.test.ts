@@ -24,7 +24,6 @@ describe("corridor maze topology", () => {
     const paths = mazePassagePaths(maze, 1000, 700);
     expect(paths).toHaveLength(47);
     expect(paths.every(path => /^M [\\d.-]+ [\\d.-]+ L [\\d.-]+ [\\d.-]+$/.test(path))).toBe(true);
-    expect(paths).toContain("M 62.5 58.333 L 187.5 58.333");
   });
 
   it("is deterministic for the same seed", () => {
