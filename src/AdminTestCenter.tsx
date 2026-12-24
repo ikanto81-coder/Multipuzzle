@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
-import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";\nimport { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
+import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
+import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
 
 type Result = { name: string; family: string; passed: boolean; details: string; caveat: string };
 
@@ -21,7 +22,20 @@ function runGeometryChecks(seed: number): Result[] {
     });
   }
 
-  const independentStyles: IndependentStyle[] = ["organic", "maze", "dendrite"];\n  for (const style of independentStyles) {\n    const pattern = generateIndependentCutPattern(style, 48, seed);\n    const validation = validateIndependentCutPattern(pattern);\n    results.push({\n      name: style[0].toUpperCase() + style.slice(1) + " · independent engine",\n      family: style === "organic" ? "Centroidal organic cell relaxation" : style === "maze" ? "Orthogonal maze-room partition" : "Recursive branching partition",\n      passed: validation.valid,\n      details: validation.valid ? `${validation.pieceCount} parça · ${validation.edgeCount} ortak kenar` : validation.issues.join(" "),\n      caveat: "Topoloji testi fiziksel üretim toleranslarını, kerf telafisini veya siluet kırpmayı doğrulamaz."\n    });\n  }\n\n  const cutStyles: CutStyle[] = ["grid", "angular", "classic", "handcrafted"];
+  const independentStyles: IndependentStyle[] = ["organic", "maze", "dendrite"];
+  for (const style of independentStyles) {
+    const pattern = generateIndependentCutPattern(style, 48, seed);
+    const validation = validateIndependentCutPattern(pattern);
+    results.push({
+      name: style[0].toUpperCase() + style.slice(1) + " · independent engine",
+      family: style === "organic" ? "Centroidal organic cell relaxation" : style === "maze" ? "Orthogonal maze-room partition" : "Recursive branching partition",
+      passed: validation.valid,
+      details: validation.valid ? `${validation.pieceCount} parça · ${validation.edgeCount} ortak kenar` : validation.issues.join(" "),
+      caveat: "Topoloji testi fiziksel üretim toleranslarını, kerf telafisini veya siluet kırpmayı doğrulamaz."
+    });
+  }
+
+  const cutStyles: CutStyle[] = ["grid", "angular", "classic", "handcrafted"];
   for (const style of cutStyles) {
     const pattern = generateCutPattern(style, 6, 8, 1000, 700, seed);
     const validation = validateCutPattern(pattern);
