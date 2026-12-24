@@ -126,7 +126,7 @@ export function generateIndependentCutPattern(style:IndependentStyle,count=80,se
 export function validateIndependentCutPattern(pattern:CutPattern){
   const base=validateCutPattern(pattern),issues=[...base.issues];
   const coverage=pattern.pieces.reduce((sum,p)=>{
-    const coords=[...p.path.matchAll(/-?[0-9]+(?:\\.[0-9]+)?/g)].map(m=>Number(m[0]));
+    const coords=[...p.path.matchAll(/-?[0-9]+(?:\.[0-9]+)?/g)].map(m=>Number(m[0]));
     if(coords.length<6)return sum;
     const points=Array.from({length:Math.floor(coords.length/2)},(_,i)=>({x:coords[i*2],y:coords[i*2+1]}));
     return sum+area(points);
