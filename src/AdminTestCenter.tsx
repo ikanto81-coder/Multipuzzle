@@ -1,0 +1,89 @@
+import { useMemo, useState } from "react";
+import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
+import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
+
+type Result = { name: string; family: string; passed: boolean; details: string; caveat: string };
+
+function runGeometryChecks(seed: number): Result[] {
+  const results: Result[] = [];
+  const legacyStyles: PuzzleStyle[] = ["organic", "maze", "dendrite", "handcrafted", "voronoi"];
+  for (const style of legacyStyles) {
+    const geometry = generatePuzzle(style, 48, seed);
+    const validation = validateGeometry(geometry);
+    results.push({
+      name: style[0].toUpperCase() + style.slice(1) + " · legacy partition",
+      family: "Alan kapsamı ve kapalı poligon",
+      passed: validation.valid,
+      details: validation.valid
+        ? `${geometry.pieces.length} parça · %${(validation.coverage * 100).toFixed(3)} alan kapsamı`
+        : validation.issues.join(" "),
+      caveat: "Bu üretici stil başına ayrı tessellation motoru sağlamaz; sonuçlar bağımsız stil doğrulaması değildir."
+    });
+  }
+
+  const cutStyles: CutStyle[] = ["grid", "angular", "classic", "organic", "handcrafted"];
+  for (const style of cutStyles) {
+    const pattern = generateCutPattern(style, 6, 8, 1000, 700, seed);
+    const validation = validateCutPattern(pattern);
+    results.push({
+      name: style[0].toUpperCase() + style.slice(1) + " · shared-edge grid",
+      family: "Kanonik kenar sahipliği ve ters yönlü paylaşım",
+      passed: validation.valid,
+      details: validation.valid
+        ? `${validation.pieceCount} parça · ${validation.edgeCount} kenar`
+        : validation.issues.join(" "),
+      caveat: style === "organic" || style === "handcrafted"
+        ? "Bu varyantlar dikdörtgen komşuluk grafiği üzerinde çalışır; bağımsız düzensiz tessellation değildir."
+        : "Bu kontrol topolojiyi doğrular; fiziksel kesim toleranslarını doğrulamaz."
+    });
+  }
+
+  const voronoi = generateVoronoiCutPattern(48, seed);
+  const voronoiValidation = validateCutPattern(voronoi);
+  results.push({
+    name: "Voronoi · canonical shared graph",
+    family: "Hücresel komşuluk ve ortak kenar grafiği",
+    passed: voronoiValidation.valid,
+    details: voronoiValidation.valid
+      ? `${voronoiValidation.pieceCount} hücre · ${voronoiValidation.edgeCount} kenar`
+      : voronoiValidation.issues.join(" "),
+    caveat: "Organik eğriler Voronoi hücre sınırlarına uygulanır; gerçek Organic motoru değildir."
+  });
+  return results;
+}
+
+export default function AdminTestCenter({ onBack }: { onBack: () => void }) {
+  const [seed, setSeed] = useState(17);
+  const [runId, setRunId] = useState(0);
+  const results = useMemo(() => runGeometryChecks(seed), [seed, runId]);
+  const passed = results.filter(item => item.passed).length;
+  const failed = results.length - passed;
+
+  return <main className="admin-dashboard test-center">
+    <div className="test-center-toolbar">
+      <button className="test-back" onClick={onBack}>← Dashboard</button>
+      <span className="private-pill">Yerel yönetici test alanı</span>
+    </div>
+    <section className="dashboard-welcome">
+      <div><p className="eyebrow">GEOMETRY QUALITY GATE</p><h1>Geometri<br/><em>test merkezi.</em></h1><p>Bu testler mevcut üreticileri deterministik olarak çalıştırır ve kod içindeki doğrulayıcıların sonucunu gösterir.</p></div>
+      <button className="primary-cta" onClick={() => setRunId(value => value + 1)}>Testleri yeniden çalıştır ↻</button>
+    </section>
+    <section className="dashboard-stats">
+      <article><span>TEST SENARYOSU</span><strong>{results.length}</strong><small>Mevcut geometri kontrolleri</small></article>
+      <article><span>BAŞARILI</span><strong>{passed}</strong><small>Doğrulayıcı hatasız geçti</small></article>
+      <article><span>BAŞARISIZ</span><strong>{failed}</strong><small>İnceleme gerektiren senaryo</small></article>
+    </section>
+    <section className="test-controls">
+      <label>Deterministik seed <input type="number" min="1" max="999999" value={seed} onChange={event => setSeed(Math.max(1, Number(event.target.value) || 1))}/></label>
+      <span>Seed değişince testler otomatik yeniden hesaplanır.</span>
+    </section>
+    <section className="dashboard-section">
+      <div className="dashboard-section-head"><div><p className="eyebrow">TEST RAPORU</p><h2>Geometri doğrulama sonuçları</h2></div><span className="private-pill">Tarayıcı içinde çalışır</span></div>
+      <div className="test-results">{results.map(result => <article className="test-result" key={result.name}>
+        <div className="test-result-head"><div><strong>{result.name}</strong><small>{result.family}</small></div><span className={result.passed ? "test-badge passed" : "test-badge failed"}>{result.passed ? "GEÇTİ" : "HATA"}</span></div>
+        <p>{result.details}</p><small className="test-caveat">{result.caveat}</small>
+      </article>)}</div>
+    </section>
+    <section className="dashboard-bottom"><div><p className="eyebrow">TEST SINIRLARI</p><h2>Başarılı test, üretim onayı değildir.</h2><p>Bu panel şu an topoloji, kapalı yol, kenar sahipliği ve alan kapsamı kontrollerini çalıştırır. Siluet kırpma, çakışma/boşluk analizi, kerf telafisi, minimum parça ölçüsü ve makineye özel üretim doğrulaması henüz bu rapora dahil değildir.</p></div></section>
+  </main>;
+}
