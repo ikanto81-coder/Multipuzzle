@@ -6,9 +6,7 @@ import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
 import { generateIndependentCutPattern, validateIndependentCutPattern } from "./independentCutEngines";
-import { generateMazeTopology, mazePassagePaths } from "./mazeTopology";
-
-const mazePassagePathsForBoard = (topology: ReturnType<typeof generateMazeTopology>) => mazePassagePaths(topology, 1000, 700);
+import { mazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
@@ -42,8 +40,8 @@ export default function App() {
   const cutPattern = useMemo(() => cutStyle === "voronoi" ? generateVoronoiCutPattern(count, seed, 1000, 700) : cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? generateIndependentCutPattern(cutStyle, count, seed, 1000, 700) : generateCutPattern(cutStyle, cutRows, cutCols, 1000, 700, seed), [cutStyle, cutRows, cutCols, count, seed]);
   const cutValidation = useMemo(() => cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? validateIndependentCutPattern(cutPattern) : validateCutPattern(cutPattern), [cutPattern, cutStyle]);
   const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
-  const mazeTopology = useMemo(() => generateMazeTopology(cutCols, cutRows, seed), [cutCols, cutRows, seed]);
-  const mazePassagePaths = useMemo(() => mazePassagePathsForBoard(mazeTopology), [mazeTopology]);
+  const mazeTopology = cutPattern.mazeTopology;
+  const mazePassagePaths = useMemo(() => mazeTopology ? mazePassagePaths(mazeTopology, 1000, 700) : [], [mazeTopology]);
 
   function download(name: string, content: string, type: string) {
     const blob = new Blob([content], { type });
