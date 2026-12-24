@@ -6,7 +6,7 @@ import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCa
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
-import { mazePassagePaths } from "./mazeTopology";
+import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
@@ -39,7 +39,7 @@ export default function App() {
   const cutValidation = useMemo(() => validateStyleCutPattern(cutPattern), [cutPattern]);
   const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
   const mazeTopology = cutPattern.mazeTopology;
-  const mazePassagePaths = useMemo(() => mazeTopology ? mazePassagePaths(mazeTopology, 1000, 700) : [], [mazeTopology]);
+  const mazePassagePaths = useMemo(() => mazeTopology ? buildMazePassagePaths(mazeTopology, 1000, 700) : [], [mazeTopology]);
 
   function download(name: string, content: string, type: string) {
     const blob = new Blob([content], { type });
