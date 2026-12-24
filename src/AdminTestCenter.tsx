@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
+import { validateManufacturingPreflight } from "./manufacturingPreflight";
 
 type Result = { name: string; family: string; passed: boolean; details: string; caveat: string };
 
@@ -63,6 +64,17 @@ function runGeometryChecks(seed: number): Result[] {
       : voronoiValidation.issues.join(" "),
     caveat: "Organik eğriler Voronoi hücre sınırlarına uygulanır; gerçek Organic motoru değildir."
   });
+  const preflight = validateManufacturingPreflight(
+    [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]],
+    { units: "mm", kerfMm: 0.2, minimumPieceAreaMm2: 100, minimumPieceWidthMm: 5, minimumFeatureMm: 1 }
+  );
+  results.push({
+    name: "Manufacturing · dimensional preflight",
+    family: "Nominal mm dimensions, minimum area, width and contour checks",
+    passed: preflight.valid,
+    details: preflight.valid ? `Örnek parça geçti · ${preflight.totalAreaMm2.toFixed(0)} mm²` : preflight.issues.join(" "),
+    caveat: "Yalnızca nominal ölçü ön kontrolüdür. Kerf offset uygulanmaz; makine/kontrplak kalibrasyonu ve kesim kuponu testi gereklidir."
+  });
   return results;
 }
 
@@ -98,6 +110,6 @@ export default function AdminTestCenter({ onBack }: { onBack: () => void }) {
         <p>{result.details}</p><small className="test-caveat">{result.caveat}</small>
       </article>)}</div>
     </section>
-    <section className="dashboard-bottom"><div><p className="eyebrow">TEST SINIRLARI</p><h2>Başarılı test, üretim onayı değildir.</h2><p>Bu panel; bağımsız motorlarda kapalı kontur, kenar sahipliği, tahta sınırları, alan kapsamı ve dışbükey poligonlar arası çakışmayı denetler. Siluet kırpma için ayrı bileşim testleri vardır; bu kontrol henüz burada birleştirilmiş üretim akışı değildir. Kerf telafisi, minimum fiziksel parça/boğaz ölçüsü ve makineye özel üretim doğrulaması henüz uygulanmamıştır.</p></div></section>
+    <section className="dashboard-bottom"><div><p className="eyebrow">TEST SINIRLARI</p><h2>Başarılı test, üretim onayı değildir.</h2><p>Bu panel; bağımsız motorlarda kapalı kontur, kenar sahipliği, tahta sınırları, alan kapsamı ve dışbükey poligonlar arası çakışmayı denetler. Siluet kırpma için ayrı bileşim testleri vardır; bu kontrol henüz burada birleştirilmiş üretim akışı değildir. Boyutsal ön kontrol eklendi; gerçek kerf offset, minimum boğaz ölçüsünün tam geometrik analizi ve makineye özel üretim doğrulaması henüz uygulanmamıştır.</p></div></section>
   </main>;
 }
