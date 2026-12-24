@@ -123,16 +123,85 @@ export function generateIndependentCutPattern(style:IndependentStyle,count=80,se
   return toCanonical(style,polygons,width,height);
 }
 
+
+function parseLinearPath(path:string):Poly {
+  const tokens=path.match(/[MLZ]|-?(?:\\d+\\.?\\d*|\\.\\d+)/g) ?? [];
+  const points:Poly=[];
+  let i=0,command="";
+  while(i<tokens.length){
+    const token=tokens[i++];
+    if(token==="Z")break;
+    if(token==="M"||token==="L"){command=token;continue;}
+    if(!command||i>=tokens.length)throw new Error("Malformed linear piece path.");
+    const x=Number(token),y=Number(tokens[i++]);
+    if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error("Non-finite piece coordinate.");
+    points.push({x,y});
+    command="L";
+  }
+  if(points.length<3)throw new Error("Piece outline has fewer than three vertices.");
+  return points;
+}
+function signedArea(poly:Poly):number{
+  return poly.reduce((sum,p,i)=>{const n=poly[(i+1)%poly.length];return sum+p.x*n.y-n.x*p.y;},0)/2;
+}
+function lineIntersection(a:Point,b:Point,c:Point,d:Point):Point{
+  const dx=b.x-a.x,dy=b.y-a.y,ex=d.x-c.x,ey=d.y-c.y;
+  const denominator=dx*ey-dy*ex;
+  if(Math.abs(denominator)<1e-12)return b;
+  const t=((c.x-a.x)*ey-(c.y-a.y)*ex)/denominator;
+  return {x:a.x+t*dx,y:a.y+t*dy};
+}
+function convexIntersection(subject:Poly,clip:Poly):Poly{
+  let output=subject;
+  const orientation=signedArea(clip)>=0?1:-1;
+  for(let i=0;i<clip.length&&output.length;i++){
+    const a=clip[i],b=clip[(i+1)%clip.length],input=output;output=[];
+    const inside=(p:Point)=>orientation*((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))>=-1e-7;
+    for(let j=0;j<input.length;j++){
+      const current=input[j],previous=input[(j+input.length-1)%input.length];
+      const ci=inside(current),pi=inside(previous);
+      if(ci){if(!pi)output.push(lineIntersection(previous,current,a,b));output.push(current);}
+      else if(pi)output.push(lineIntersection(previous,current,a,b));
+    }
+  }
+  return output;
+}
+function hasSelfIntersection(poly:Poly):boolean{
+  const cross=(a:Point,b:Point,c:Point)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const intersects=(a:Point,b:Point,c:Point,d:Point)=>{
+    const x1=cross(a,b,c),x2=cross(a,b,d),x3=cross(c,d,a),x4=cross(c,d,b);
+    return x1*x2 < -1e-8 && x3*x4 < -1e-8;
+  };
+  for(let i=0;i<poly.length;i++)for(let j=i+1;j<poly.length;j++){
+    if(j===i||j===(i+1)%poly.length||i===(j+1)%poly.length)continue;
+    if(intersects(poly[i],poly[(i+1)%poly.length],poly[j],poly[(j+1)%poly.length]))return true;
+  }
+  return false;
+}
+
 export function validateIndependentCutPattern(pattern:CutPattern){
-  const base=validateCutPattern(pattern),issues=[...base.issues];
-  const coverage=pattern.pieces.reduce((sum,p)=>{
-    const coords=[...p.path.matchAll(/-?[0-9]+(?:\.[0-9]+)?/g)].map(m=>Number(m[0]));
-    if(coords.length<6)return sum;
-    const points=Array.from({length:Math.floor(coords.length/2)},(_,i)=>({x:coords[i*2],y:coords[i*2+1]}));
-    return sum+area(points);
-  },0);
+  const base=validateCutPattern(pattern),issues=[...base.issues],polygons:Poly[]=[];
+  for(const piece of pattern.pieces){
+    try{
+      const polygon=parseLinearPath(piece.path);
+      if(hasSelfIntersection(polygon))issues.push(`Piece ${piece.id} has a self-intersecting outline.`);
+      if(polygon.some(p=>p.x < -1e-6 || p.y < -1e-6 || p.x > pattern.width+1e-6 || p.y > pattern.height+1e-6))
+        issues.push(`Piece ${piece.id} extends beyond the board bounds.`);
+      polygons.push(polygon);
+    }catch(error){issues.push(`Piece ${piece.id}: ${error instanceof Error?error.message:"invalid outline"}`);}
+  }
+  const coverage=polygons.reduce((sum,poly)=>sum+area(poly),0);
   if(!Number.isFinite(coverage))issues.push("Non-finite partition area.");
   const boardArea=pattern.width*pattern.height;
   if(Math.abs(coverage-boardArea)/boardArea>0.002)issues.push("Partition coverage differs from board area by more than 0.2%.");
-  return {valid:issues.length===0,issues,pieceCount:pattern.pieces.length,edgeCount:pattern.edges.length,coverage:coverage/boardArea};
+  let overlapArea=0;
+  for(let i=0;i<polygons.length;i++)for(let j=i+1;j<polygons.length;j++){
+    const intersection=convexIntersection(polygons[i],polygons[j]);
+    const overlap=intersection.length>=3?area(intersection):0;
+    if(overlap>Math.max(1e-5,boardArea*1e-9)){
+      overlapArea+=overlap;
+      issues.push(`Pieces ${pattern.pieces[i].id} and ${pattern.pieces[j].id} overlap by ${overlap.toFixed(4)} square units.`);
+    }
+  }
+  return {valid:issues.length===0,issues,pieceCount:pattern.pieces.length,edgeCount:pattern.edges.length,coverage:coverage/boardArea,overlapArea};
 }
