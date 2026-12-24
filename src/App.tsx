@@ -5,11 +5,11 @@ import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCa
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
-import { generateIndependentCutPattern } from "./independentCutEngines";
+import { generateIndependentCutPattern, validateIndependentCutPattern } from "./independentCutEngines";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
-  { id: "maze", name: "Maze", detail: "Labirent kıvrımları" },
+  { id: "maze", name: "Maze", detail: "Düzensiz oda bölümlendirmesi" },
   { id: "dendrite", name: "Dendrite", detail: "Dallanan dağılım" },
   { id: "handcrafted", name: "Handcrafted", detail: "Serbest ve sanatsal" },
   { id: "voronoi", name: "Voronoi", detail: "Hücresel çokgenler" },
@@ -37,7 +37,7 @@ export default function App() {
   const cutCols = Math.max(2, Math.ceil(Math.sqrt(count * 1000 / 700)));
   const cutRows = Math.max(2, Math.ceil(count / cutCols));
   const cutPattern = useMemo(() => cutStyle === "voronoi" ? generateVoronoiCutPattern(count, seed, 1000, 700) : cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? generateIndependentCutPattern(cutStyle, count, seed, 1000, 700) : generateCutPattern(cutStyle, cutRows, cutCols, 1000, 700, seed), [cutStyle, cutRows, cutCols, count, seed]);
-  const cutValidation = useMemo(() => validateCutPattern(cutPattern), [cutPattern]);
+  const cutValidation = useMemo(() => cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? validateIndependentCutPattern(cutPattern) : validateCutPattern(cutPattern), [cutPattern, cutStyle]);
   const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
 
   function download(name: string, content: string, type: string) {
@@ -81,7 +81,7 @@ export default function App() {
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
           <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); }}>
-            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Hücresel organik</option><option value="maze">Maze · Labirent odaları</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
+            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Hücresel organik</option><option value="maze">Maze · Düzensiz dikdörtgen odalar</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
           </select>
           <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => setUseSharedEdgeEngine(!useSharedEdgeEngine)}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
           <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini tekil ve komşularca paylaşılan organik eğrilere dönüştürür.</small>
