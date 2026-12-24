@@ -3,6 +3,7 @@ import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
 import { validateManufacturingPreflight } from "./manufacturingPreflight";
+import type { MultiPolygon } from "./figuralGeometry";
 
 type Result = { name: string; family: string; passed: boolean; details: string; caveat: string };
 
@@ -64,8 +65,9 @@ function runGeometryChecks(seed: number): Result[] {
       : voronoiValidation.issues.join(" "),
     caveat: "Organik eğriler Voronoi hücre sınırlarına uygulanır; gerçek Organic motoru değildir."
   });
+  const samplePiece: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
   const preflight = validateManufacturingPreflight(
-    [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]],
+    [samplePiece],
     { units: "mm", kerfMm: 0.2, minimumPieceAreaMm2: 100, minimumPieceWidthMm: 5, minimumFeatureMm: 1 }
   );
   results.push({
