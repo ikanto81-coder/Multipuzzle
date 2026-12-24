@@ -75,7 +75,7 @@ function dendriteCells(count:number,width:number,height:number,seed:number):Poly
   return regions;
 }
 
-function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:number):CutPattern{
+function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:number,seed:number):CutPattern{
   const edges:CutEdge[]=[],edgeMap=new Map<string,CutEdge>(),pieces:CutPiece[]=[];
   const q=(v:number)=>Number(v.toFixed(3)),vertexKey=(p:Point)=>`${q(p.x)},${q(p.y)}`;
   const edgeKey=(a:Point,b:Point)=>{const x=vertexKey(a),y=vertexKey(b);return x<y?`${x}|${y}`:`${y}|${x}`;};
@@ -131,7 +131,7 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
 export function generateIndependentCutPattern(style:IndependentStyle,count=80,seed=17,width=1000,height=700):CutPattern{
   const safe=Math.max(4,Math.min(400,Math.round(count)));
   const polygons=style==="organic"?organicCells(safe,width,height,seed):style==="maze"?mazeCells(safe,width,height,seed):dendriteCells(safe,width,height,seed);
-  return toCanonical(style,polygons,width,height);
+  return toCanonical(style,polygons,width,height,seed);
 }
 
 
@@ -139,9 +139,9 @@ function parseLinearPath(path:string):Poly {
   const tokens=path.match(/[MLCZ]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
   const points:Poly=[];
   let i=0,command="",current:Point={x:0,y:0};
-  const readPoint=():Point=>{
-    if(i+1>=tokens.length)throw new Error("Malformed piece path.");
-    const x=Number(tokens[i++]),y=Number(tokens[i++]);
+  const readPoint=(first:string):Point=>{
+    if(i>=tokens.length)throw new Error("Malformed piece path.");
+    const x=Number(first),y=Number(tokens[i++]);
     if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error("Non-finite piece coordinate.");
     return {x,y};
   };
@@ -149,9 +149,9 @@ function parseLinearPath(path:string):Poly {
     const token=tokens[i++];
     if(token==="Z")break;
     if(token==="M"||token==="L"||token==="C"){command=token;continue;}
-    if(command==="M"||command==="L"){current=readPoint();points.push(current);command="L";continue;}
+    if(command==="M"||command==="L"){current=readPoint(token);points.push(current);command="L";continue;}
     if(command==="C"){
-      const c1=readPoint(),c2=readPoint(),finish=readPoint(),origin=current;
+      const c1=readPoint(token),c2=readPoint(tokens[i++]),finish=readPoint(tokens[i++]),origin=current;
       for(let step=1;step<=12;step++){
         const t=step/12,u=1-t;
         points.push({x:u*u*u*origin.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*finish.x,y:u*u*u*origin.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*finish.y});
