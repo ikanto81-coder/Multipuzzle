@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateMazeTopology } from "./mazeTopology";
+import { generateMazeTopology, mazePassagePaths } from "./mazeTopology";
 
 describe("corridor maze topology", () => {
   it("creates a connected spanning tree with deliberate dead ends and walls", () => {
@@ -17,6 +17,14 @@ describe("corridor maze topology", () => {
     }
     expect(reached.size).toBe(48);
     expect(maze.exit).toBe(47);
+  });
+
+  it("maps every connected passage to a visible board-space segment", () => {
+    const maze = generateMazeTopology(8, 6, 123);
+    const paths = mazePassagePaths(maze, 1000, 700);
+    expect(paths).toHaveLength(47);
+    expect(paths.every(path => /^M [\\d.-]+ [\\d.-]+ L [\\d.-]+ [\\d.-]+$/.test(path))).toBe(true);
+    expect(paths).toContain("M 62.5 58.333 L 187.5 58.333");
   });
 
   it("is deterministic for the same seed", () => {
