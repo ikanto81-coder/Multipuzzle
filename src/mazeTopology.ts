@@ -58,3 +58,13 @@ export function mazeCellCenter(cell: number, topology: MazeTopology, width: numb
     y: (Math.floor(cell / topology.columns) + 0.5) * height / topology.rows
   };
 }
+
+
+/** Returns independent centerline segments for the connected maze corridors. */
+export function mazePassagePaths(topology: MazeTopology, width: number, height: number): string[] {
+  return topology.passages.map(({ from, to }) => {
+    const a = mazeCellCenter(from, topology, width, height);
+    const b = mazeCellCenter(to, topology, width, height);
+    return `M ${Number(a.x.toFixed(3))} ${Number(a.y.toFixed(3))} L ${Number(b.x.toFixed(3))} ${Number(b.y.toFixed(3))}`;
+  });
+}
