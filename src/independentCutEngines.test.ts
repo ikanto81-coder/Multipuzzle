@@ -22,6 +22,20 @@ describe("independent Organic, Maze and Dendrite cut engines", () => {
     expect(organic.pieces.map(p => p.path)).not.toEqual(dendrite.pieces.map(p => p.path));
   });
 
+  it("stores Organic curves once on canonical shared edges", () => {
+    const pattern=generateIndependentCutPattern("organic",48,2026,1000,700);
+    const curved=pattern.edges.filter(edge=>edge.ownerPieceIds.length===2&&edge.control1&&edge.control2);
+    expect(curved.length).toBeGreaterThan(0);
+    for(const edge of curved){
+      const owners=pattern.pieces.filter(piece=>piece.edges.some(use=>use.edgeId===edge.id));
+      expect(owners).toHaveLength(2);
+      const uses=owners.map(piece=>piece.edges.find(use=>use.edgeId===edge.id)!);
+      expect(uses[0].reversed).not.toBe(uses[1].reversed);
+      for(const piece of owners)expect(piece.path).toContain("C ");
+    }
+    expect(validateIndependentCutPattern(pattern).valid).toBe(true);
+  });
+
   it("keeps all generated edge vertices within board bounds", () => {
     const width=720,height=480;
     for (const style of ["organic","maze","dendrite"] as IndependentStyle[]) {
