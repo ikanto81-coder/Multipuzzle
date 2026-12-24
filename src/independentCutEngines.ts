@@ -138,5 +138,7 @@ export function validateIndependentCutPattern(pattern:CutPattern){
     return sum+area(pts);
   },0);
   if(!Number.isFinite(coverage))issues.push("Non-finite partition area.");
-  return {valid:issues.length===0,issues,pieceCount:pattern.pieces.length,edgeCount:pattern.edges.length};
+  const boardArea=pattern.width*pattern.height;
+  if(Math.abs(coverage-boardArea)/boardArea>0.002)issues.push("Partition coverage differs from board area by more than 0.2%.");
+  return {valid:issues.length===0,issues,pieceCount:pattern.pieces.length,edgeCount:pattern.edges.length,coverage:coverage/boardArea};
 }
