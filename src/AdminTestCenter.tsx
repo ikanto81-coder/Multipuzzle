@@ -30,8 +30,8 @@ function runGeometryChecks(seed: number): Result[] {
       name: style[0].toUpperCase() + style.slice(1) + " · independent engine",
       family: style === "organic" ? "Centroidal organic cell relaxation" : style === "maze" ? "Orthogonal maze-room partition" : "Recursive branching partition",
       passed: validation.valid,
-      details: validation.valid ? `${validation.pieceCount} parça · ${validation.edgeCount} ortak kenar` : validation.issues.join(" "),
-      caveat: "Topoloji testi fiziksel üretim toleranslarını, kerf telafisini veya siluet kırpmayı doğrulamaz."
+      details: validation.valid ? `${validation.pieceCount} parça · ${validation.edgeCount} ortak kenar · %${(validation.coverage * 100).toFixed(3)} kapsam · ${validation.overlapArea.toFixed(5)} çakışma alanı` : validation.issues.join(" "),
+      caveat: "Önizleme motorlarının doğrulaması; dışbükey parça poligonlarında kapsam, çakışma, sınır ve kenar sahipliğini denetler. Kerf veya makine toleransını doğrulamaz."
     });
   }
 
@@ -98,6 +98,6 @@ export default function AdminTestCenter({ onBack }: { onBack: () => void }) {
         <p>{result.details}</p><small className="test-caveat">{result.caveat}</small>
       </article>)}</div>
     </section>
-    <section className="dashboard-bottom"><div><p className="eyebrow">TEST SINIRLARI</p><h2>Başarılı test, üretim onayı değildir.</h2><p>Bu panel şu an topoloji, kapalı yol, kenar sahipliği ve alan kapsamı kontrollerini çalıştırır. Siluet kırpma, çakışma/boşluk analizi, kerf telafisi, minimum parça ölçüsü ve makineye özel üretim doğrulaması henüz bu rapora dahil değildir.</p></div></section>
+    <section className="dashboard-bottom"><div><p className="eyebrow">TEST SINIRLARI</p><h2>Başarılı test, üretim onayı değildir.</h2><p>Bu panel; bağımsız motorlarda kapalı kontur, kenar sahipliği, tahta sınırları, alan kapsamı ve dışbükey poligonlar arası çakışmayı denetler. Siluet kırpma için ayrı bileşim testleri vardır; bu kontrol henüz burada birleştirilmiş üretim akışı değildir. Kerf telafisi, minimum fiziksel parça/boğaz ölçüsü ve makineye özel üretim doğrulaması henüz uygulanmamıştır.</p></div></section>
   </main>;
 }
