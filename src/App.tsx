@@ -3,6 +3,7 @@ import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
+import AdminDashboard from "./AdminDashboard";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
@@ -17,6 +18,7 @@ const reindeerPath = "M250 275 C218 266 191 245 181 218 C166 178 186 140 222 128
 
 export default function App() {
   const [showFigureAdmin, setShowFigureAdmin] = useState(false);
+  const [view, setView] = useState<"dashboard" | "studio">("dashboard");
   const [style, setStyle] = useState<PuzzleStyle>("organic");
   const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(false);
   const [cutStyle, setCutStyle] = useState<CutStyle>("classic");
@@ -65,8 +67,9 @@ export default function App() {
   }
 
   return <main className="app-shell">
-    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><button className="admin-launch" onClick={() => setShowFigureAdmin(true)}>Figür kütüphanesi</button><span className="version">Prototype 0.3</span></header>
+    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><nav className="top-nav"><button className={view === "dashboard" ? "nav-active" : ""} onClick={() => setView("dashboard")}>Yönetim paneli</button><button className={view === "studio" ? "nav-active" : ""} onClick={() => setView("studio")}>Puzzle Studio</button></nav><button className="admin-launch" onClick={() => setShowFigureAdmin(true)}>Figür kütüphanesi</button><span className="version">Admin Preview</span></header>
     {showFigureAdmin && <FigureLibraryAdmin onClose={() => setShowFigureAdmin(false)} /> }
+    {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} /> : <>
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
     <section className="workspace">
       <aside className="controls">
@@ -132,6 +135,7 @@ export default function App() {
         {useSharedEdgeEngine && <p className="validation-note">Ortak kenar topolojisi doğrulaması tamamlanır; fiziksel kesim toleransları ve gerçek eğri alanı doğrulaması henüz yapılmamıştır.</p>}
       </section>
     </section>
-    <footer>Multipuzzle · Geometry first, image second.</footer>
+    </>}
+    <footer>Multipuzzle · Private development workspace · Geometry first, image second.</footer>
   </main>;
 }
