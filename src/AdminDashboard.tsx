@@ -1,10 +1,10 @@
-type Props = { onOpenStudio: () => void; onOpenFigures: () => void };
+type Props = { onOpenStudio: () => void; onOpenFigures: () => void; onOpenTests: () => void };
 
 const modules = [
   { title: "Puzzle Studio", description: "Görsel, siluet ve kesim geometrisini birleştir.", status: "Hazır · prototip", tone: "ready", icon: "✳", action: "studio" },
   { title: "Kesim motoru", description: "Grid, Classic, Angular, Organic ve Voronoi motorları.", status: "Geliştiriliyor", tone: "progress", icon: "⌘", action: "studio" },
   { title: "Figür kütüphanesi", description: "Siluet ve iç parça figürlerini yönet.", status: "Yerel prototip", tone: "draft", icon: "◇", action: "figures" },
-  { title: "Geometri doğrulama", description: "Ortak kenar, parça sınırı ve alan kontrolleri.", status: "Kısmi doğrulama", tone: "progress", icon: "⌗", action: "studio" },
+  { title: "Geometri test merkezi", description: "Mevcut geometri doğrulayıcılarını çalıştır ve sonuçları incele.", status: "Yerel testler", tone: "progress", icon: "⌗", action: "tests" },
   { title: "Dışa aktarma", description: "SVG ve JSON önizleme çıktıları.", status: "Prototip", tone: "draft", icon: "⇧", action: "studio" },
   { title: "Yayın kontrolü", description: "Yönetici onayı olmadan son kullanıcıya açılmaz.", status: "Kapalı · geliştirme", tone: "locked", icon: "◈", action: "studio" }
 ];
