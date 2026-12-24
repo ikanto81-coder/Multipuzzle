@@ -57,6 +57,19 @@ describe("Voronoi canonical edge graph", () => {
     expect(result.issues.some(issue => issue.includes("owner list does not match"))).toBe(true);
   });
 
+  it("keeps organic curve control points inside the board", () => {
+    const width = 720, height = 480;
+    const pattern = generateVoronoiCutPattern(120, 2026, width, height);
+    const controls = pattern.edges.flatMap(edge => [edge.control1, edge.control2].filter((p): p is { x: number; y: number } => Boolean(p)));
+    expect(controls.length).toBeGreaterThan(0);
+    for (const p of controls) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(width);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(height);
+    }
+  });
+
   it("rejects non-finite canonical edge coordinates", () => {
     const pattern = generateVoronoiCutPattern(24, 18, 600, 400);
     pattern.edges[0].a.x = Number.NaN;
