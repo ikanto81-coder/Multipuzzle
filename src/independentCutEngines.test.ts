@@ -33,3 +33,22 @@ describe("independent Organic, Maze and Dendrite cut engines", () => {
     }
   });
 });
+
+describe("independent partition geometry safeguards", () => {
+  it("detects overlapping piece outlines instead of relying on summed area alone", () => {
+    const pattern=generateIndependentCutPattern("maze",16,31,400,280);
+    pattern.pieces[1].path=pattern.pieces[0].path;
+    const result=validateIndependentCutPattern(pattern);
+    expect(result.valid).toBe(false);
+    expect(result.overlapArea).toBeGreaterThan(0);
+    expect(result.issues.some(issue=>issue.includes("overlap"))).toBe(true);
+  });
+
+  it("rejects piece outlines extending beyond the board", () => {
+    const pattern=generateIndependentCutPattern("organic",16,31,400,280);
+    pattern.pieces[0].path=pattern.pieces[0].path.replace("M 0 ", "M -20 ");
+    const result=validateIndependentCutPattern(pattern);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue=>issue.includes("bounds"))).toBe(true);
+  });
+});
