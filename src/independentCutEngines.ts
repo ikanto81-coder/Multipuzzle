@@ -1,6 +1,7 @@
 import type { Point } from "./geometry";
 import type { CutEdge, CutPattern, CutPiece, EdgeUse } from "./cutGeometry";
 import { validateCutPattern } from "./cutGeometry";
+import { generateMazeTopology } from "./mazeTopology";
 
 export type IndependentStyle = "organic" | "maze" | "dendrite";
 type Poly = Point[];
@@ -131,7 +132,9 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
 export function generateIndependentCutPattern(style:IndependentStyle,count=80,seed=17,width=1000,height=700):CutPattern{
   const safe=Math.max(4,Math.min(400,Math.round(count)));
   const polygons=style==="organic"?organicCells(safe,width,height,seed):style==="maze"?mazeCells(safe,width,height,seed):dendriteCells(safe,width,height,seed);
-  return toCanonical(style,polygons,width,height,seed);
+  const pattern = toCanonical(style,polygons,width,height,seed);
+  if (style === "maze") pattern.mazeTopology = generateMazeTopology(Math.ceil(Math.sqrt(safe * width / height)), Math.ceil(safe / Math.ceil(Math.sqrt(safe * width / height))), seed);
+  return pattern;
 }
 
 
