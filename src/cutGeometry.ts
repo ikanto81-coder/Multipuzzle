@@ -79,13 +79,27 @@ export function validateCutPattern(pattern: CutPattern) {
       list.push({ pieceId: piece.id, reversed: use.reversed }); uses.set(use.edgeId, list);
     }
   }
+  const edgeIds = new Set<string>();
   for (const edge of pattern.edges) {
+    if (edgeIds.has(edge.id)) issues.push(`Duplicate canonical edge id ${edge.id}.`);
+    edgeIds.add(edge.id);
     const owners = uses.get(edge.id) ?? [];
     const expected = edge.kind === "outer" ? 1 : 2;
     if (owners.length !== expected) issues.push(`Edge ${edge.id} is used ${owners.length} times; expected ${expected}.`);
     if (expected === 2 && (owners[0]?.reversed === owners[1]?.reversed || owners[0]?.pieceId === owners[1]?.pieceId)) issues.push(`Shared edge ${edge.id} is not reciprocally oriented.`);
+    const actualOwnerIds = owners.map(owner => owner.pieceId).sort((a, b) => a - b);
+    const declaredOwnerIds = [...edge.ownerPieceIds].sort((a, b) => a - b);
+    if (actualOwnerIds.length !== declaredOwnerIds.length || actualOwnerIds.some((id, index) => id !== declaredOwnerIds[index])) {
+      issues.push(`Edge ${edge.id} owner list does not match piece references.`);
+    }
+    if (edge.ownerPieceIds.length > 2) issues.push(`Edge ${edge.id} is shared by more than two pieces.`);
+    for (const p of [edge.a, edge.b, ...(edge.control1 ? [edge.control1] : []), ...(edge.control2 ? [edge.control2] : [])]) {
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) issues.push(`Edge ${edge.id} contains a non-finite coordinate.`);
+    }
+    if ((edge.control1 && !edge.control2) || (!edge.control1 && edge.control2)) issues.push(`Edge ${edge.id} has an incomplete curve definition.`);
   }
   if (uses.size !== pattern.edges.length) issues.push("One or more piece boundaries reference an unknown edge.");
+  for (const edgeId of uses.keys()) if (!edgeIds.has(edgeId)) issues.push(`Piece boundary references unknown edge ${edgeId}.`);
   return { valid: issues.length === 0, issues, pieceCount: pattern.pieces.length, edgeCount: pattern.edges.length };
 }
 
