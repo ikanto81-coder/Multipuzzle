@@ -6,10 +6,13 @@ import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
 import { generateIndependentCutPattern, validateIndependentCutPattern } from "./independentCutEngines";
+import { generateMazeTopology, mazePassagePaths } from "./mazeTopology";
+
+const mazePassagePathsForBoard = (topology: ReturnType<typeof generateMazeTopology>) => mazePassagePaths(topology, 1000, 700);
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "organic", name: "Organic", detail: "Akıcı ve doğal" },
-  { id: "maze", name: "Maze", detail: "Düzensiz oda bölümlendirmesi" },
+  { id: "maze", name: "Maze", detail: "Bağlantılı koridor labirenti" },
   { id: "dendrite", name: "Dendrite", detail: "Dallanan dağılım" },
   { id: "handcrafted", name: "Handcrafted", detail: "Serbest ve sanatsal" },
   { id: "voronoi", name: "Voronoi", detail: "Hücresel çokgenler" },
@@ -39,6 +42,8 @@ export default function App() {
   const cutPattern = useMemo(() => cutStyle === "voronoi" ? generateVoronoiCutPattern(count, seed, 1000, 700) : cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? generateIndependentCutPattern(cutStyle, count, seed, 1000, 700) : generateCutPattern(cutStyle, cutRows, cutCols, 1000, 700, seed), [cutStyle, cutRows, cutCols, count, seed]);
   const cutValidation = useMemo(() => cutStyle === "organic" || cutStyle === "maze" || cutStyle === "dendrite" ? validateIndependentCutPattern(cutPattern) : validateCutPattern(cutPattern), [cutPattern, cutStyle]);
   const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
+  const mazeTopology = useMemo(() => generateMazeTopology(cutCols, cutRows, seed), [cutCols, cutRows, seed]);
+  const mazePassagePaths = useMemo(() => mazePassagePathsForBoard(mazeTopology), [mazeTopology]);
 
   function download(name: string, content: string, type: string) {
     const blob = new Blob([content], { type });
@@ -55,9 +60,10 @@ export default function App() {
       : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
     const paths = useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces;
     const pieceLines = paths.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
+    const mazeOverlay = useSharedEdgeEngine && cutStyle === "maze" ? `<g fill="none" stroke="#b36b3d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${mazePassagePaths.map(path => `<path d="${path}"/>`).join("")}</g>` : "";
     const outer = style === "figural" ? `<path d="${reindeerPath}" fill="none" stroke="#263c35" stroke-width="5"/>` : "";
     const mask = style === "figural" ? `<clipPath id="outer-mask"><path d="${reindeerPath}"/></clipPath>` : "";
-    const content = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><defs>${mask}</defs>${style === "figural" ? `<g clip-path="url(#outer-mask)">${artworkMarkup}${pieceLines}</g>${outer}` : `${artworkMarkup}${pieceLines}`}</svg>`;
+    const content = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><defs>${mask}</defs>${style === "figural" ? `<g clip-path="url(#outer-mask)">${artworkMarkup}${pieceLines}</g>${outer}` : `${artworkMarkup}${pieceLines}${mazeOverlay}`}</svg>`;
     download(style === "figural" ? "multipuzzle-reindeer-template.svg" : "multipuzzle.svg", content, "image/svg+xml");
   }
 
@@ -76,12 +82,12 @@ export default function App() {
     <section className="workspace">
       <aside className="controls">
         <div className="section-heading"><span>01</span><h2>Kesim stili</h2></div>
-        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); setUseSharedEdgeEngine(false); }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
+        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); if (item.id === "maze") { setCutStyle("maze"); setUseSharedEdgeEngine(true); } else setUseSharedEdgeEngine(false); }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
         {style !== "figural" && <div className="engine-switch">
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
           <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); }}>
-            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Hücresel organik</option><option value="maze">Maze · Düzensiz dikdörtgen odalar</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
+            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Hücresel organik</option><option value="maze">Maze · Koridor labirenti</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
           </select>
           <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => setUseSharedEdgeEngine(!useSharedEdgeEngine)}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
           <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini tekil ve komşularca paylaşılan organik eğrilere dönüştürür.</small>
@@ -118,7 +124,7 @@ export default function App() {
           {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
         </>}
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
-        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
+        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
       </aside>
 
       <section className="preview-panel">
@@ -129,12 +135,12 @@ export default function App() {
             <image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/>
             {showLines && <g clipPath="url(#reindeer-outer)">{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88"/>)}</g>}
             <path d={reindeerPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round"/>
-          </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{(useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}</svg>}
+          </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{(useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}{showLines && useSharedEdgeEngine && cutStyle === "maze" && <g fill="none" stroke="#b36b3d" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity=".95">{mazePassagePaths.map((path, index) => <path key={index} d={path}/>)}</g>}</svg>}
           {style !== "figural" && !photo && <div className="canvas-hint">Fotoğraf yüklediğinde burada puzzle önizlemesini göreceksin.</div>}
         </div>
         <div className="preview-meta"><span><b>{useSharedEdgeEngine ? cutPattern.pieces.length : geometry.pieces.length}</b> önizleme parçası</span><span><b>{useSharedEdgeEngine ? cutPattern.edges.length : (validation.coverage * 100).toFixed(2) + "%"}</b> {useSharedEdgeEngine ? "paylaşılan kenar" : "alan kapsamı"}</span><span><b>{seed}</b> seed</span></div>
         {style === "figural" ? <p className="validation-note">Bu aşama görsel yerleşim prototipidir. İç hücreler henüz hayvan biçimli kesim parçaları değildir; dış siluet içinde boşluksuz ve üretime uygun geometri doğrulaması sonraki adımdır.</p> : activeValidation.issues.length > 0 && <p className="validation-note">{activeValidation.issues.join(" ")}</p>}
-        {useSharedEdgeEngine && <p className="validation-note">Ortak kenar topolojisi doğrulaması tamamlanır; fiziksel kesim toleransları ve gerçek eğri alanı doğrulaması henüz yapılmamıştır.</p>}
+        {useSharedEdgeEngine && <p className="validation-note">Ortak kenar topolojisi doğrulanır; fiziksel kesim toleransları ve gerçek eğri alanı doğrulaması henüz yapılmamıştır.</p>}{useSharedEdgeEngine && cutStyle === "maze" && <p className="validation-note">Maze koridorları ayrı bir görsel/topolojik katmandır; turuncu bağlantılar kesim çizgisi değildir. Puzzle parça sınırları gri çizgilerle gösterilir.</p>}
       </section>
     </section>
     </>}
