@@ -101,7 +101,7 @@ function toCanonical(style: IndependentStyle, polygons: Poly[], width: number, h
     poly.forEach((a,i)=>{
       const b=poly[(i+1)%poly.length],key=ek(a,b);
       let edge=map.get(key);
-      if(!edge){edge={id:`ind:${style}:${key}`,a:{x:q(a.x),y:q(a.y)},b:{x:q(b.x),y:q(b.y)},kind:"organic",ownerPieceIds:[]};map.set(key,edge);edges.push(edge);}
+      if(!edge){edge={id:`ind:${style}:${key}`,a:{x:q(from.x),y:q(from.y)},b:{x:q(to.x),y:q(to.y)},kind:"organic",ownerPieceIds:[]};map.set(key,edge);edges.push(edge);}
       if(!edge.ownerPieceIds.includes(id))edge.ownerPieceIds.push(id);
       const forward=vk(a)===vk(edge.a);uses.push({edgeId:edge.id,reversed:!forward});
     });
