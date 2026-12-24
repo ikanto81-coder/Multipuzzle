@@ -9,8 +9,8 @@ const modules = [
   { title: "Yayın kontrolü", description: "Yönetici onayı olmadan son kullanıcıya açılmaz.", status: "Kapalı · geliştirme", tone: "locked", icon: "◈", action: "studio" }
 ];
 
-export default function AdminDashboard({ onOpenStudio, onOpenFigures }: Props) {
-  const open = (action: string) => action === "figures" ? onOpenFigures() : onOpenStudio();
+export default function AdminDashboard({ onOpenStudio, onOpenFigures, onOpenTests }: Props) {
+  const open = (action: string) => action === "figures" ? onOpenFigures() : action === "tests" ? onOpenTests() : onOpenStudio();
   return <main className="admin-dashboard">
     <section className="dashboard-welcome"><div><p className="eyebrow">PRIVATE WORKSPACE · ADMIN CONTROL</p><h1>Geliştirme merkezine<br/><em>hoş geldin.</em></h1><p>Multipuzzle modüllerini kullanıcıya açılmadan önce burada incele, dene ve doğrula.</p></div><button className="primary-cta" onClick={onOpenStudio}>Studio'yu aç <span>↗</span></button></section>
     <section className="dashboard-stats"><article><span>PROJE DURUMU</span><strong>Geliştirme</strong><small>Ön yayın aşaması</small></article><article><span>AKTİF MODÜLLER</span><strong>06</strong><small>Farklı olgunluk seviyelerinde</small></article><article><span>YAYIN DURUMU</span><strong>Kapalı</strong><small>Yönetici onayı bekleniyor</small></article></section>
