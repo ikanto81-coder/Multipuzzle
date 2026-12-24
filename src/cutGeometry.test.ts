@@ -47,6 +47,24 @@ describe("Voronoi canonical edge graph", () => {
     expect(validateCutPattern(pattern).valid).toBe(true);
   });
 
+  it("rejects edge owner metadata that disagrees with actual piece references", () => {
+    const pattern = generateVoronoiCutPattern(32, 14, 800, 500);
+    const shared = pattern.edges.find(edge => edge.ownerPieceIds.length === 2);
+    expect(shared).toBeDefined();
+    shared!.ownerPieceIds.pop();
+    const result = validateCutPattern(pattern);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue => issue.includes("owner list does not match"))).toBe(true);
+  });
+
+  it("rejects non-finite canonical edge coordinates", () => {
+    const pattern = generateVoronoiCutPattern(24, 18, 600, 400);
+    pattern.edges[0].a.x = Number.NaN;
+    const result = validateCutPattern(pattern);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue => issue.includes("non-finite coordinate"))).toBe(true);
+  });
+
   it("is deterministic for the same seed", () => {
     const a = generateVoronoiCutPattern(40, 77);
     const b = generateVoronoiCutPattern(40, 77);
