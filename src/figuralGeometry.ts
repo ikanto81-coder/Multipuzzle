@@ -97,3 +97,9 @@ export function validateFiguralPartition(outer: MultiPolygon, pieces: MultiPolyg
 
   return { valid: issues.length === 0, outerArea, piecesArea, unionArea, gapArea, overlapArea, outsideArea, issues };
 }
+
+/** Clip one piece geometry to a supplied outer silhouette without changing its source asset. */
+export function clipToSilhouette(piece: MultiPolygon, silhouette: MultiPolygon): MultiPolygon {
+  if (multiPolygonArea(piece) <= 1e-7 || multiPolygonArea(silhouette) <= 1e-7) return [];
+  return clipping.intersection(asGeometry(piece), asGeometry(silhouette));
+}
