@@ -84,8 +84,8 @@ function runGeometryChecks(seed: number): Result[] {
     caveat: "The current check validates assigned color metadata; automatic artwork color segmentation is not yet implemented."
   });
 
-  const outerCoverage = new Set(fixedTemplates.map(template => template.outerCategory));
-  const innerCoverage = new Set(fixedTemplates.map(template => template.innerCategory));
+  const outerCoverage = new Set<string>(fixedTemplates.map(template => template.outerCategory));
+  const innerCoverage = new Set<string>(fixedTemplates.map(template => template.innerCategory));
   results.push({
     name: "Fixed template catalog coverage",
     family: "Nine animal categories · outer and inner theme coverage",
