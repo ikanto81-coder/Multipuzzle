@@ -3,6 +3,7 @@ import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
 import { validateManufacturingPreflight } from "./manufacturingPreflight";
+import { generateReindeerWildlifePartition } from "./northAmericanWildlife";
 import type { MultiPolygon } from "./figuralGeometry";
 
 type Result = { name: string; family: string; passed: boolean; details: string; caveat: string };
@@ -48,9 +49,7 @@ function runGeometryChecks(seed: number): Result[] {
       details: validation.valid
         ? `${validation.pieceCount} parça · ${validation.edgeCount} kenar`
         : validation.issues.join(" "),
-      caveat: style === "organic" || style === "handcrafted"
-        ? "Bu varyantlar dikdörtgen komşuluk grafiği üzerinde çalışır; bağımsız düzensiz tessellation değildir."
-        : "Bu kontrol topolojiyi doğrular; fiziksel kesim toleranslarını doğrulamaz."
+      caveat: "Bu kontrol topolojiyi doğrular; fiziksel kesim toleranslarını doğrulamaz."
     });
   }
 
@@ -65,6 +64,15 @@ function runGeometryChecks(seed: number): Result[] {
       : voronoiValidation.issues.join(" "),
     caveat: "Organik eğriler Voronoi hücre sınırlarına uygulanır; gerçek Organic motoru değildir."
   });
+  const wildlife = generateReindeerWildlifePartition(72, seed);
+  results.push({
+    name: "Figural · Reindeer / North American wildlife",
+    family: "Six animal motifs, Voronoi remainder and reciprocal shared-edge audit",
+    passed: wildlife.validation.valid,
+    details: `${wildlife.pieces.filter(piece => piece.kind === "animal-motif").length} animal motifs · ${wildlife.pieces.filter(piece => piece.kind === "filler").length} filler pieces · ${wildlife.sharedEdges.internalEdgeCount} shared internal edges · ${wildlife.sharedEdges.boundaryEdgeCount} silhouette edges`,
+    caveat: "Deterministic preview geometry only. Static bundle persistence, kerf/bridge limits, paint-color budget and machine calibration are separate release gates."
+  });
+
   const samplePiece: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
   const preflight = validateManufacturingPreflight(
     [samplePiece],
