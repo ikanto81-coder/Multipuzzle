@@ -36,7 +36,7 @@ export function geometrySnapshotChecksum(snapshot: Omit<GeometrySnapshot, "check
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
-function isFiniteGeometry(geometry: MultiPolygon): boolean {
+function isFiniteGeometry(geometry: unknown): geometry is MultiPolygon {
   if (!Array.isArray(geometry) || geometry.length === 0) return false;
   return geometry.every(polygon =>
     Array.isArray(polygon) && polygon.length > 0 && polygon.every(ring =>
