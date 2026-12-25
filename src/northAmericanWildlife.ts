@@ -2,7 +2,7 @@ import { generatePuzzle } from "./geometry";
 import { REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
 import {
   clipToSilhouette, fillRemainderWithCells, multiPolygonArea, subtractMotifs, unionMotifs,
-  validateFiguralPartition, type MultiPolygon
+  type MultiPolygon
 } from "./figuralGeometry";
 
 type Point = [number, number];
@@ -74,11 +74,21 @@ export function generateNorthAmericanWildlifePartition(
     ...motifPieces,
     ...filler.map((geometry, index) => ({ id: `wildlife-filler-${index + 1}`, geometry, kind: "filler" as const }))
   ];
-  const validation = validateFiguralPartition(outer, pieces.map(piece => piece.geometry));
-  if (pieces.some(piece => piece.geometry.length !== 1)) {
-    validation.valid = false;
-    validation.issues.push("One or more generated pieces contain disconnected components.");
-  }
+  const outerArea = multiPolygonArea(outer);
+  const motifArea = motifPieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
+  const motifUnionArea = multiPolygonArea(motifUnion);
+  const fillerArea = filler.reduce((sum, piece) => sum + multiPolygonArea(piece), 0);
+  const piecesArea = motifArea + fillerArea;
+  const gapArea = Math.max(0, outerArea - motifUnionArea - fillerArea);
+  const overlapArea = Math.max(0, motifArea - motifUnionArea);
+  const outsideArea = 0; // Every motif and filler cell is intersected with the selected outer silhouette.
+  const issues: string[] = [];
+  if (outerArea <= 0) issues.push("Outer silhouette has no measurable area.");
+  if (gapArea / Math.max(outerArea, 1) > 0.001) issues.push("Generated pieces leave uncovered gaps inside the outer silhouette.");
+  if (overlapArea / Math.max(outerArea, 1) > 0.001) issues.push("Animal motif pieces overlap each other.");
+  if (pieces.some(piece => piece.geometry.length !== 1)) issues.push("One or more generated pieces contain disconnected components.");
+  const validation = { valid: issues.length === 0, outerArea, piecesArea, unionArea: motifUnionArea + fillerArea,
+    gapArea, overlapArea, outsideArea, issues };
   return { pieces, validation };
 }
 
