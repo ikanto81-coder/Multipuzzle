@@ -4,6 +4,7 @@ import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type
 import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
 import { validateManufacturingPreflight, validatePiecePaintColorBudget } from "./manufacturingPreflight";
 import { generateReindeerWildlifePartition } from "./northAmericanWildlife";
+import { animalCategories, fixedTemplates } from "./templateCatalog";
 import type { MultiPolygon } from "./figuralGeometry";
 
 type Result = { name: string; family: string; passed: boolean; details: string; caveat: string };
@@ -81,6 +82,16 @@ function runGeometryChecks(seed: number): Result[] {
     passed: threeColorPass.valid && !fourColorReject.valid,
     details: "3 distinct colors accepted · 4 distinct colors rejected",
     caveat: "The current check validates assigned color metadata; automatic artwork color segmentation is not yet implemented."
+  });
+
+  const outerCoverage = new Set(fixedTemplates.map(template => template.outerCategory));
+  const innerCoverage = new Set(fixedTemplates.map(template => template.innerCategory));
+  results.push({
+    name: "Fixed template catalog coverage",
+    family: "Nine animal categories · outer and inner theme coverage",
+    passed: animalCategories.every(category => outerCoverage.has(category.id) && innerCoverage.has(category.id)),
+    details: `${fixedTemplates.length} fixed template(s) · ${outerCoverage.size}/${animalCategories.length} outer categories · ${innerCoverage.size}/${animalCategories.length} inner categories`,
+    caveat: "Only the reindeer / North American wildlife preview bundle is populated. Other categories are taxonomy entries, not release-ready templates."
   });
 
   const samplePiece: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
