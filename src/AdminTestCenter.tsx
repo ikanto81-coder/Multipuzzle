@@ -3,6 +3,7 @@ import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
 import { validateManufacturingPreflight, validatePiecePaintColorBudget } from "./manufacturingPreflight";
+import { segmentArtworkByPiece } from "./artworkColorSegmentation";
 import { generateReindeerWildlifePartition } from "./northAmericanWildlife";
 import { animalCategories, fixedTemplates } from "./templateCatalog";
 import type { MultiPolygon } from "./figuralGeometry";
@@ -76,12 +77,24 @@ function runGeometryChecks(seed: number): Result[] {
 
   const threeColorPass = validatePiecePaintColorBudget({ sample: ["#ffffff", "#222222", "#cc6633"] });
   const fourColorReject = validatePiecePaintColorBudget({ sample: ["#ffffff", "#222222", "#cc6633", "#00aa88"] });
+  const artworkSegmentation = segmentArtworkByPiece(
+    { width: 6, height: 1, data: new Uint8ClampedArray([255,0,0,255, 240,10,10,255, 0,255,0,255, 0,0,255,255, 255,255,0,255, 0,0,0,255]) },
+    [{ pieceId: "segmentation-sample", mask: new Uint8Array([1,1,1,1,1,1]) }]
+  );
+  results.push({
+    name: "Artwork · automatic three-color segmentation",
+    family: "Per-piece deterministic palette reduction",
+    passed: artworkSegmentation.valid && artworkSegmentation.pieces[0]?.palette.length <= 3,
+    details: artworkSegmentation.valid ? `${artworkSegmentation.pieces[0].sourceColorCount} source colors → ${artworkSegmentation.pieces[0].palette.length} paint colors` : artworkSegmentation.issues.join(" "),
+    caveat: "Core algorithm is implemented and tested; binding real uploaded artwork pixels to final piece masks and the editor UI remains outstanding."
+  });
+
   results.push({
     name: "Laser · 3-color piece budget",
     family: "Merged-piece paint color count",
     passed: threeColorPass.valid && !fourColorReject.valid,
     details: "3 distinct colors accepted · 4 distinct colors rejected",
-    caveat: "The current check validates assigned color metadata; automatic artwork color segmentation is not yet implemented."
+    caveat: "The metadata gate and deterministic palette reducer exist; automatic segmentation is not yet wired to uploaded artwork and production piece masks."
   });
 
   const outerCoverage = new Set<string>(fixedTemplates.map(template => template.outerCategory));
