@@ -28,6 +28,7 @@ export default function App() {
   const [count, setCount] = useState(80);
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [showLines, setShowLines] = useState(true);
   const [artworkMode, setArtworkMode] = useState<ArtworkMode>("thematic-fill");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(fixedTemplates[0].id);
@@ -65,8 +66,22 @@ export default function App() {
 
   function handlePhoto(file?: File) {
     if (!file) return;
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowedTypes.has(file.type)) {
+      setPhotoError("Yalnızca JPG, PNG veya WebP görsel yükleyebilirsin. SVG ve diğer dosya türleri kabul edilmez.");
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setPhotoError("Görsel dosyası 12 MB sınırını aşıyor.");
+      return;
+    }
+    setPhotoError(null);
     const reader = new FileReader();
-    reader.onload = () => setPhoto(String(reader.result));
+    reader.onload = () => {
+      if (typeof reader.result === "string") setPhoto(reader.result);
+      else setPhotoError("Görsel okunamadı. Başka bir dosya dene.");
+    };
+    reader.onerror = () => setPhotoError("Görsel okunurken hata oluştu.");
     reader.readAsDataURL(file);
   }
 
@@ -108,7 +123,7 @@ export default function App() {
             <option value="thematic-fill">Dağ ve orman manzarası</option>
             <option value="full-figure">Tam ren geyiği görseli</option>
           </select>
-          <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Kişisel fotoğraf yüklendi · değiştir" : "Kendi fotoğrafını yükle"}</strong><small>Fotoğraf dış siluet maskesine uygulanır</small></label>
+          <label className="upload-box"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Kişisel fotoğraf yüklendi · değiştir" : "Kendi fotoğrafını yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
           {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Hazır görsele dön</button>}
           <div className="template-status"><b>Şablon hazırlık durumu</b><span>✓ Dış siluet dosyası hazır</span><span>✓ İki görsel katmanı hazır</span><span>◷ İç puzzle geometrisi doğrulama bekliyor</span></div>
         </> : <>
@@ -116,7 +131,7 @@ export default function App() {
           <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => setCount(Number(e.target.value))}/>
           <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => setSeed(Number(e.target.value))}/>
           <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
-          <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP</small></label>
+          <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
           {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
         </>}
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
