@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
+import { generateNorthAmericanWildlifePartition, generateReindeerWildlifePartition } from "./northAmericanWildlife";
+import { REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
+import { multiPolygonArea } from "./figuralGeometry";
 import type { MultiPolygon } from "./figuralGeometry";
 
 const board: MultiPolygon = [[[[0,0],[1000,0],[1000,700],[0,700],[0,0]]]];
@@ -27,5 +29,14 @@ describe("North American wildlife figural partition", () => {
     const result = generateNorthAmericanWildlifePartition(smaller, 80, 17, 700, 500);
     expect(result.validation.outsideArea).toBeLessThan(1);
     expect(result.pieces.every(piece => piece.kind === "animal-motif" || piece.kind === "filler")).toBe(true);
+  });
+});
+
+describe("reindeer fixed wildlife template", () => {
+  it("has a measurable closed silhouette and produces a clipped animal-piece partition", () => {
+    expect(multiPolygonArea(REINDEER_SILHOUETTE_GEOMETRY)).toBeGreaterThan(1000);
+    const result = generateReindeerWildlifePartition(72, 31);
+    expect(result.pieces.filter(piece => piece.kind === "animal-motif").length).toBeGreaterThan(0);
+    expect(result.validation.valid, result.validation.issues.join("; ")).toBe(true);
   });
 });
