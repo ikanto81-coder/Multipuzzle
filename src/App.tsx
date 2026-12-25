@@ -6,6 +6,8 @@ import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCa
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
+import SilhouetteImporter from "./SilhouetteImporter";
+import type { ExtractedSilhouette } from "./silhouetteExtraction";
 import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
@@ -29,6 +31,8 @@ export default function App() {
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [customSilhouette, setCustomSilhouette] = useState<ExtractedSilhouette | null>(null);
+  const activeOuterPath = customSilhouette?.path ?? reindeerPath;
   const [showLines, setShowLines] = useState(true);
   const [artworkMode, setArtworkMode] = useState<ArtworkMode>("thematic-fill");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(fixedTemplates[0].id);
@@ -58,8 +62,8 @@ export default function App() {
     const paths = useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces;
     const pieceLines = paths.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
     const mazeOverlay = useSharedEdgeEngine && cutStyle === "maze" ? `<g fill="none" stroke="#b36b3d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${mazePassagePaths.map(path => `<path d="${path}"/>`).join("")}</g>` : "";
-    const outer = style === "figural" ? `<path d="${reindeerPath}" fill="none" stroke="#263c35" stroke-width="5"/>` : "";
-    const mask = style === "figural" ? `<clipPath id="outer-mask"><path d="${reindeerPath}"/></clipPath>` : "";
+    const outer = style === "figural" ? `<path d="${activeOuterPath}" fill="none" stroke="#263c35" stroke-width="5"/>` : "";
+    const mask = style === "figural" ? `<clipPath id="outer-mask"><path d="${activeOuterPath}" fill-rule="evenodd"/></clipPath>` : "";
     const content = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><defs>${mask}</defs>${style === "figural" ? `<g clip-path="url(#outer-mask)">${artworkMarkup}${pieceLines}</g>${outer}` : `${artworkMarkup}${pieceLines}${mazeOverlay}`}</svg>`;
     download(style === "figural" ? "multipuzzle-reindeer-template.svg" : "multipuzzle.svg", content, "image/svg+xml");
   }
@@ -110,7 +114,9 @@ export default function App() {
           <select value={selectedTemplateId} onChange={e => setSelectedTemplateId(e.target.value)}>
             {fixedTemplates.map(item => <option key={item.id} value={item.id}>{item.name} · {animalCategories.find(c => c.id === item.outerCategory)?.label}</option>)}
           </select>
-          <div className="template-info"><strong>{template.name} dış konturu</strong><small>Gerçek puzzle dış kesim sınırı · 1000 × 700</small></div>
+          <div className="template-info"><strong>{customSilhouette ? "Yüklenen özel dış kontur" : `${template.name} dış konturu`}</strong><small>Bağımsız dış siluet katmanı · 1000 × 700</small></div>
+          <SilhouetteImporter onUse={setCustomSilhouette}/>
+          {customSilhouette && <button className="clear-photo" onClick={() => setCustomSilhouette(null)}>Hazır ren geyiği siluetine dön</button>}
 
           <div className="section-heading"><span>03</span><h2>İç parça teması</h2></div>
           <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu ilk örnek şablonun sabit iç tema kategorisi. Farklı kategori kombinasyonları, kendi geometrileri hazırlanıp doğrulandıkça kataloğa eklenecek.</small></div>
@@ -142,10 +148,10 @@ export default function App() {
         <div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{style === "figural" ? `${template.name} · ${artwork.label}` : `${styles.find(s => s.id === style)?.name} puzzle`}</h2></div><span className={(useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "status ok" : "status error"}>{style === "figural" ? "ŞABLON ÖNİZLEMESİ" : (useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ"}</span></div>
         <div className={style === "figural" ? "canvas-wrap figural-canvas" : "canvas-wrap"}>
           {style === "figural" ? <svg viewBox="0 0 1000 700" role="img" aria-label="Ren geyiği dış siluetli puzzle şablonu">
-            <defs><clipPath id="reindeer-outer"><path d={reindeerPath}/></clipPath></defs>
+            <defs><clipPath id="reindeer-outer"><path d={activeOuterPath} fillRule="evenodd"/></clipPath></defs>
             <image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/>
             {showLines && <g clipPath="url(#reindeer-outer)">{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88"/>)}</g>}
-            <path d={reindeerPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round"/>
+            <path d={activeOuterPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round" fillRule="evenodd"/>
           </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{(useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}{showLines && useSharedEdgeEngine && cutStyle === "maze" && <g fill="none" stroke="#b36b3d" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity=".95">{mazePassagePaths.map((path, index) => <path key={index} d={path}/>)}</g>}</svg>}
           {style !== "figural" && !photo && <div className="canvas-hint">Fotoğraf yüklediğinde burada puzzle önizlemesini göreceksin.</div>}
         </div>
