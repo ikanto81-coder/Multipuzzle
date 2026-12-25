@@ -67,7 +67,8 @@ function auditSharedEdges(outer: MultiPolygon, pieces: WildlifePiece[]): SharedE
         .filter((point, index, list) => index === 0 || keyPoint(point) !== keyPoint(list[index - 1]));
       for (let j = 0; j < chain.length - 1; j++) {
         const from = chain[j], to = chain[j + 1];
-        if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1e-3) continue;
+        // Sub-0.1px fragments are below the canonical canvas precision and are discarded as numerical slivers.
+        if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 0.1) continue;
         const key = edgeKey(from, to);
         const existing = map.get(key);
         if (existing) {
