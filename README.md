@@ -61,7 +61,10 @@ See:
 - Four independent preview engines are available for Organic, Maze, Dendrite and Handcrafted; Voronoi and legacy styles remain supported.
 - The first reindeer figural preset generates six stylized North American animal-shaped pieces plus deterministic Voronoi filler, clipped to the outer silhouette.
 - Uploaded outer silhouettes have a separate extraction/review flow; artwork upload, scale, rotation and PNG/SVG/JSON export are separate from cut geometry.
-- The fixed-template bundle remains preview-only until the static licensed catalog, machine-specific manufacturing checks and server-backed admin/persistence are complete.
+- The three-color-per-piece metadata rule is enforced; automatic artwork color segmentation is not yet implemented.
+- Only the reindeer / North American wildlife preview bundle is populated. The other eight animal categories are taxonomy entries, not ready-made templates.
+- The fixed-template bundle remains preview-only until the static licensed catalog, machine-specific manufacturing checks, multi-template editor and persistent admin workflow are complete.
+- CI runs `npm ci`, tests, production build and a full dependency audit; the latest verified audit reported zero vulnerabilities.
 
 ## Development
     npm install
