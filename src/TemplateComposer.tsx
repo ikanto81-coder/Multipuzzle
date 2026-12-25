@@ -39,9 +39,14 @@ export default function TemplateComposer({ onClose }: { onClose: () => void }) {
     return points.length > 0 && points.every(([x, y]) => x >= 0 && y >= 0 && x <= BOARD.width && y <= BOARD.height);
   });
   const sumOuterArea = outerGeometries.reduce((sum, geometry) => sum + multiPolygonArea(geometry), 0);
-  const outerUnion = outerGeometries.length ? unionMotifs(outerGeometries[0], outerGeometries.slice(1)) : [];
-  const overlapArea = Math.max(0, sumOuterArea - multiPolygonArea(outerUnion));
-  const noOverlap = overlapArea < 1;
+  const outerUnion = useMemo(() => {
+    if (!outerGeometries.length) return [];
+    try { return unionMotifs(outerGeometries[0], outerGeometries.slice(1)); }
+    catch { return []; }
+  }, [outerGeometries]);
+  const unionValid = outerUnion.length > 0;
+  const overlapArea = unionValid ? Math.max(0, sumOuterArea - multiPolygonArea(outerUnion)) : Infinity;
+  const noOverlap = unionValid && overlapArea < 1;
   const valid = partition.validation.valid && partition.sharedEdges.issues.length === 0 && boundsValid && noOverlap;
   const piecePaths = composition.pieces.map(piece => multiPolygonToSvgPath(piece.geometry));
   const outerPaths = outerGeometries.map(multiPolygonToSvgPath);
@@ -121,7 +126,7 @@ export default function TemplateComposer({ onClose }: { onClose: () => void }) {
       </div>
       <footer className="composer-footer">
         <small>Şu anda katalogda yalnızca ren geyiği paketi mevcut; birden fazla yerleşim aynı sabit paketin kopyalarını kullanır. Yeni farklı şablonlar eklendikçe seçilebilir hale gelir.</small>
-        <div><button className="secondary" onClick={exportJson}>JSON dışa aktar</button><button onClick={exportSvg}>SVG dışa aktar</button></div>
+        <div><button className="secondary" disabled={!valid} onClick={exportJson}>JSON dışa aktar</button><button disabled={!valid} onClick={exportSvg}>SVG dışa aktar</button></div>
       </footer>
     </section>
   </div>;
