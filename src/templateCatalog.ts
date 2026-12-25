@@ -17,11 +17,11 @@ export const fixedTemplates = [
   {
     id: "na-mountain.reindeer.v1",
     name: "Ren geyiği",
-    outerCategory: "north-american-mountain",
+    outerCategory: "forest",
     outerSilhouette: "/templates/reindeer/silhouette.svg",
     dimensions: { width: 1000, height: 700, viewBox: "0 0 1000 700" },
     innerCategory: "north-american-mountain",
-    innerGeometryId: "north-american-wildlife-voronoi-poc",
+    innerGeometryId: "north-american-wildlife-figural-v1",
     innerGeometryStatus: "preview-only",
     artworkOptions: [
       {
