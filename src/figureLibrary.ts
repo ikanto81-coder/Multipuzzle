@@ -59,29 +59,29 @@ export type SvgInspection = { valid: boolean; viewBox: string; componentCount: n
 /** Strictly inspect a small, passive SVG subset suitable for fixed catalog geometry. */
 export function inspectSvgMarkup(svg: string): SvgInspection {
  const issues: string[] = [];
- const root = svg.match(/<svg\\b([^>]*)>/i);
+ const root = svg.match(/<svg\b([^>]*)>/i);
  if (!root) issues.push("SVG root element is missing.");
- const forbidden = /<!DOCTYPE|<!ENTITY|<script\\b|<foreignObject\\b|<image\\b|<use\\b|<animate\\b|<set\\b|<style\\b|<filter\\b|<iframe\\b|javascript:|data:|url\\s*\\(|\\son[a-z]+\\s*=/i;
+ const forbidden = /<!DOCTYPE|<!ENTITY|<script\b|<foreignObject\b|<image\b|<use\b|<animate\b|<set\b|<style\b|<filter\b|<iframe\b|javascript:|data:|url\s*\(|\son[a-z]+\s*=/i;
  if (forbidden.test(svg)) issues.push("SVG contains active content, external references or unsafe attributes.");
  const allowedTags = new Set(["svg", "g", "path", "rect", "circle", "ellipse", "polygon"]);
- const tags = [...svg.matchAll(/<\\/?([a-z][\\w:-]*)\\b/gi)].map(match => match[1].toLowerCase());
+ const tags = [...svg.matchAll(/<\/?([a-z][\w:-]*)\b/gi)].map(match => match[1].toLowerCase());
  if (tags.some(tag => !allowedTags.has(tag))) issues.push("SVG contains unsupported elements; use only svg, g and closed vector shapes.");
  const allowedAttributes = new Set(["xmlns", "viewbox", "width", "height", "d", "x", "y", "cx", "cy", "r", "rx", "ry", "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "fill-rule", "transform", "opacity", "fill-opacity", "stroke-opacity", "id"]);
- for (const match of svg.matchAll(/<([a-z][\\w:-]*)\\b([^>]*)>/gi)) {
+ for (const match of svg.matchAll(/<([a-z][\w:-]*)\b([^>]*)>/gi)) {
   const tag = match[1].toLowerCase();
   const attrs = match[2];
-  for (const attr of attrs.matchAll(/([a-z_:][\\w:.-]*)\\s*=/gi)) {
+  for (const attr of attrs.matchAll(/([a-z_:][\w:.-]*)\s*=/gi)) {
    if (!allowedAttributes.has(attr[1].toLowerCase())) issues.push(`Unsupported SVG attribute: ${attr[1]}.`);
   }
   if (tag === "path") {
-   const d = attrs.match(/\\bd\\s*=\\s*(["'])(.*?)\\1/i)?.[2] ?? "";
-   if (!d.trim() || !/[zZ]\\s*$/.test(d.trim())) issues.push("Every SVG path must have a closed contour ending in Z.");
+   const d = attrs.match(/\bd\s*=\s*(["'])(.*?)\1/i)?.[2] ?? "";
+   if (!d.trim() || !/[zZ]\s*$/.test(d.trim())) issues.push("Every SVG path must have a closed contour ending in Z.");
   }
-  if (tag === "polygon" && !/\\bpoints\\s*=\\s*(["']).+?\\1/i.test(attrs)) issues.push("SVG polygon is missing points.");
+  if (tag === "polygon" && !/\bpoints\s*=\s*(["']).+?\1/i.test(attrs)) issues.push("SVG polygon is missing points.");
  }
  const namespaceValid = (root?.[1].includes('xmlns="http://www.w3.org/2000/svg"') ?? false) || (root?.[1].includes("xmlns='http://www.w3.org/2000/svg'") ?? false);
  if (!namespaceValid) issues.push("SVG namespace is missing or invalid.");
- const viewBox = root?.[1].match(/\\bviewBox\\s*=\\s*(["'])(.*?)\\1/i)?.[2] ?? "";
+ const viewBox = root?.[1].match(/\bviewBox\s*=\s*(["'])(.*?)\1/i)?.[2] ?? "";
  const dimensions = viewBox.trim().split(/[ ,]+/).map(Number);
  if (dimensions.length !== 4 || !dimensions.every(Number.isFinite) || dimensions[2] <= 0 || dimensions[3] <= 0) {
   issues.push("SVG needs a finite positive viewBox.");
