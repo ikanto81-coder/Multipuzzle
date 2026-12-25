@@ -51,6 +51,10 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
         setMessage("SVG doğrulanamadı: " + inspection.issues.join(" "));
         return;
       }
+      if (inspection.componentCount > 5000) {
+        setMessage("SVG dosyası 5.000 vektör şekli sınırını aşıyor.");
+        return;
+      }
       setSvgInspection(inspection);
       setSvgText(text);
       setPreviewUrl(URL.createObjectURL(new Blob([text], { type: "image/svg+xml" })));
