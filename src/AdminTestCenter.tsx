@@ -86,7 +86,7 @@ function runGeometryChecks(seed: number): Result[] {
     family: "Per-piece deterministic palette reduction",
     passed: artworkSegmentation.valid && artworkSegmentation.pieces[0]?.palette.length <= 3,
     details: artworkSegmentation.valid ? `${artworkSegmentation.pieces[0].sourceColorCount} source colors → ${artworkSegmentation.pieces[0].palette.length} paint colors` : artworkSegmentation.issues.join(" "),
-    caveat: "Core algorithm is implemented and tested; binding real uploaded artwork pixels to final piece masks and the editor UI remains outstanding."
+    caveat: "Core algorithm is connected to uploaded artwork and generated piece masks in the editor; full-resolution print separations remain outstanding."
   });
 
   results.push({
@@ -94,7 +94,7 @@ function runGeometryChecks(seed: number): Result[] {
     family: "Merged-piece paint color count",
     passed: threeColorPass.valid && !fourColorReject.valid,
     details: "3 distinct colors accepted · 4 distinct colors rejected",
-    caveat: "The metadata gate and deterministic palette reducer exist; automatic segmentation is not yet wired to uploaded artwork and production piece masks."
+    caveat: "The metadata gate and deterministic palette reducer are connected to the editor; this sample check is not a physical paint or laser certification."
   });
 
   const outerCoverage = new Set<string>(fixedTemplates.map(template => template.outerCategory));
