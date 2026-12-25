@@ -7,6 +7,7 @@ import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
 import TemplateCatalogPanel from "./TemplateCatalogPanel";
+import TemplateComposer from "./TemplateComposer";
 import SilhouetteImporter from "./SilhouetteImporter";
 import type { ExtractedSilhouette } from "./silhouetteExtraction";
 import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
@@ -28,6 +29,7 @@ const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
 export default function App() {
   const [showFigureAdmin, setShowFigureAdmin] = useState(false);
   const [showTemplateCatalog, setShowTemplateCatalog] = useState(false);
+  const [showComposer, setShowComposer] = useState(false);
   const [view, setView] = useState<"dashboard" | "studio" | "tests">("dashboard");
   const [style, setStyle] = useState<PuzzleStyle>("organic");
   const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(true);
@@ -142,9 +144,10 @@ export default function App() {
   }
 
   return <main className="app-shell">
-    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><nav className="top-nav"><button className={view === "dashboard" ? "nav-active" : ""} onClick={() => setView("dashboard")}>Yönetim paneli</button><button className={view === "studio" ? "nav-active" : ""} onClick={() => setView("studio")}>Puzzle Studio</button></nav><button className="admin-launch" onClick={() => setShowTemplateCatalog(true)}>Şablon kataloğu</button><button className="admin-launch" onClick={() => setShowFigureAdmin(true)}>Figür kütüphanesi</button><span className="version">Admin Preview</span></header>
+    <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><nav className="top-nav"><button className={view === "dashboard" ? "nav-active" : ""} onClick={() => setView("dashboard")}>Yönetim paneli</button><button className={view === "studio" ? "nav-active" : ""} onClick={() => setView("studio")}>Puzzle Studio</button></nav><button className="admin-launch" onClick={() => setShowTemplateCatalog(true)}>Şablon kataloğu</button><button className="admin-launch" onClick={() => setShowComposer(true)}>Kompozisyon</button><button className="admin-launch" onClick={() => setShowFigureAdmin(true)}>Figür kütüphanesi</button><span className="version">Admin Preview</span></header>
     {showFigureAdmin && <FigureLibraryAdmin onClose={() => setShowFigureAdmin(false)} /> }
     {showTemplateCatalog && <TemplateCatalogPanel onClose={() => setShowTemplateCatalog(false)} onSelect={templateId => { setSelectedTemplateId(templateId); setCustomSilhouette(null); setStyle("figural"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} /> }
+    {showComposer && <TemplateComposer onClose={() => setShowComposer(false)} /> }
     {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} onOpenTests={() => setView("tests")} /> : view === "tests" ? <AdminTestCenter onBack={() => setView("dashboard")} /> : <>
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
     <section className="workspace">
