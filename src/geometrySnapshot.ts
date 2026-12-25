@@ -3,7 +3,7 @@ import {
   type WildlifePartition,
   type WildlifePiece
 } from "./northAmericanWildlife";
-import type { MultiPolygon } from "./figuralGeometry";
+import { validateFiguralPartition, type MultiPolygon } from "./figuralGeometry";
 
 export const GEOMETRY_SNAPSHOT_SCHEMA_VERSION = 1;
 export const MAX_GEOMETRY_SNAPSHOT_BYTES = 8 * 1024 * 1024;
@@ -12,6 +12,7 @@ export type GeometrySnapshot = {
   schemaVersion: 1;
   template: { id: string; version: number; width: number; height: number };
   generator: { id: string; version: number; seed: number; requestedPieceCount: number };
+  outerSilhouette: MultiPolygon;
   pieces: Array<{ id: string; kind: WildlifePiece["kind"]; label?: string; geometry: MultiPolygon }>;
   validation: { valid: boolean; gapArea: number; overlapArea: number; outsideArea: number; internalEdgeCount: number; boundaryEdgeCount: number };
   checksum: string;
@@ -77,8 +78,14 @@ export function validateGeometrySnapshot(value: unknown): string[] {
       if (ids.has(piece.id)) issues.push(`Duplicate piece id: ${piece.id}.`);
       ids.add(piece.id);
       if (piece.kind !== "animal-motif" && piece.kind !== "filler") issues.push(`Piece ${piece.id} has an unsupported kind.`);
-      if (!isFiniteGeometry(piece.geometry)) issues.push(`Piece ${piece.id} has invalid or open geometry.`);
+      if (!isFiniteGeometry(piece.geometry) || piece.geometry.length !== 1) issues.push(`Piece ${piece.id} has invalid, open or disconnected geometry.`);
     }
+  }
+  const outerSilhouette = snapshot.outerSilhouette;
+  if (!isFiniteGeometry(outerSilhouette)) issues.push("Outer silhouette has invalid or open geometry.");
+  if (isFiniteGeometry(outerSilhouette) && Array.isArray(snapshot.pieces) && snapshot.pieces.every(piece => isFiniteGeometry(piece.geometry) && piece.geometry.length === 1)) {
+    const geometricAudit = validateFiguralPartition(outerSilhouette, snapshot.pieces.map(piece => piece.geometry));
+    if (!geometricAudit.valid) issues.push(`Stored pieces do not form a valid partition of the stored silhouette: ${geometricAudit.issues.join(" ")}`);
   }
   const validation = snapshot.validation;
   if (!validation || typeof validation.valid !== "boolean" ||
@@ -111,6 +118,7 @@ export function createGeometrySnapshot(
     schemaVersion: 1,
     template: { id: templateId, version: templateVersion, width, height },
     generator: { id: "north-american-wildlife", version: 1, seed, requestedPieceCount },
+    outerSilhouette: partition.outer,
     pieces: partition.pieces.map(piece => ({
       id: piece.id,
       kind: piece.kind,
