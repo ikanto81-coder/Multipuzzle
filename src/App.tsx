@@ -49,8 +49,8 @@ export default function App() {
   const figuralPartition = useMemo(() => {
     if (style !== "figural") return null;
     const outer = customSilhouette ? svgPathToMultiPolygon(customSilhouette.path) : REINDEER_SILHOUETTE_GEOMETRY;
-    return generateNorthAmericanWildlifePartition(outer, count, seed, 1000, 700);
-  }, [style, customSilhouette, count, seed]);
+    return generateNorthAmericanWildlifePartition(outer, 72, 17, 1000, 700);
+  }, [style, customSilhouette]);
   const figuralPaths = useMemo(
     () => figuralPartition?.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)) ?? [],
     [figuralPartition]
