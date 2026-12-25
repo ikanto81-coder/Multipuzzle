@@ -103,3 +103,90 @@ export function clipToSilhouette(piece: MultiPolygon, silhouette: MultiPolygon):
   if (multiPolygonArea(piece) <= 1e-7 || multiPolygonArea(silhouette) <= 1e-7) return [];
   return clipping.intersection(asGeometry(piece), asGeometry(silhouette));
 }
+
+/** Convert a closed SVG path (M/L/C/Z absolute commands) into polygon-clipping coordinates. */
+export function svgPathToMultiPolygon(path: string, curveSteps = 16): MultiPolygon {
+  const tokens = path.match(/[MLCZ]|-?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?/g) ?? [];
+  const rings: Ring[] = [];
+  let index = 0, command = "", current: Coordinate = [0, 0], start: Coordinate = [0, 0], ring: Ring = [];
+  const readPoint = (): Coordinate => {
+    const x = Number(tokens[index++]), y = Number(tokens[index++]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("SVG path contains invalid coordinates.");
+    return [x, y];
+  };
+  const finishRing = () => {
+    if (ring.length >= 3) {
+      if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) ring.push(ring[0]);
+      if (ring.length >= 4) rings.push(ring);
+    }
+    ring = [];
+  };
+  while (index < tokens.length) {
+    const token = tokens[index++];
+    if (token === "M") {
+      finishRing();
+      current = readPoint(); start = current; ring = [current]; command = "L";
+    } else if (token === "L") {
+      current = readPoint(); ring.push(current); command = "L";
+    } else if (token === "C") {
+      const c1 = readPoint(), c2 = readPoint(), end = readPoint(), origin = current;
+      for (let step = 1; step <= Math.max(2, curveSteps); step++) {
+        const t = step / Math.max(2, curveSteps), u = 1 - t;
+        ring.push([
+          u*u*u*origin[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*end[0],
+          u*u*u*origin[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*end[1]
+        ]);
+      }
+      current = end; command = "L";
+    } else if (token === "Z") {
+      finishRing(); current = start; command = "";
+    } else {
+      throw new Error(`Unsupported SVG path command near ${command || token}.`);
+    }
+  }
+  finishRing();
+  if (!rings.length) throw new Error("SVG path contains no closed contours.");
+
+  const signedArea = (points: Ring) => points.reduce((sum, point, i) => {
+    const next = points[(i + 1) % points.length];
+    return sum + point[0] * next[1] - next[0] * point[1];
+  }, 0) / 2;
+  const pointInRing = (point: Coordinate, polygon: Ring) => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const a = polygon[i], b = polygon[j];
+      if ((a[1] > point[1]) !== (b[1] > point[1]) &&
+          point[0] < (b[0] - a[0]) * (point[1] - a[1]) / ((b[1] - a[1]) || 1e-12) + a[0]) inside = !inside;
+    }
+    return inside;
+  };
+  const metadata = rings.map((points, ringIndex) => ({
+    points, ringIndex, area: Math.abs(signedArea(points)), depth: 0
+  }));
+  for (const item of metadata) {
+    item.depth = metadata.filter(other => other !== item && other.area > item.area && pointInRing(item.points[0], other.points)).length;
+  }
+  const polygons: MultiPolygon = [];
+  const outerByIndex = new Map<number, Polygon>();
+  for (const item of metadata.filter(entry => entry.depth % 2 === 0)) {
+    const polygon: Polygon = [item.points];
+    polygons.push(polygon);
+    outerByIndex.set(item.ringIndex, polygon);
+  }
+  for (const item of metadata.filter(entry => entry.depth % 2 === 1)) {
+    const parents = metadata.filter(parent => parent.depth === item.depth - 1 && parent.area > item.area && pointInRing(item.points[0], parent.points))
+      .sort((a, b) => a.area - b.area);
+    const parent = parents[0];
+    const polygon = parent ? outerByIndex.get(parent.ringIndex) : undefined;
+    if (polygon) polygon.push(item.points);
+  }
+  return polygons;
+}
+
+/** Serialize polygon-clipping coordinates as closed SVG subpaths. */
+export function multiPolygonToSvgPath(geometry: MultiPolygon): string {
+  return geometry.map(polygon => polygon.map(ring => {
+    if (!ring.length) return "";
+    return `M ${ring.map(point => `${Number(point[0].toFixed(3))} ${Number(point[1].toFixed(3))}`).join(" L ")} Z`;
+  }).filter(Boolean).join(" ")).filter(Boolean).join(" ");
+}
