@@ -76,7 +76,9 @@ This example defines the intended structure. It is not a claim that the assets h
 
 The repository now contains the first reindeer outer-silhouette SVG, a mountain/forest thematic artwork SVG, a full-figure reindeer artwork SVG, a typed fixed-template catalog entry and a Figural preview workflow.
 
-**Important limitation:** the current interior is still a clipped Voronoi visual preview. It is not yet a set of animal-shaped piece contours and has not passed manufacturing geometry validation. The bundle must remain marked preview-only until the true interior partition and topology tests are implemented.
+**Current geometry implementation:** the reindeer preview now uses six separate stylized North American animal motif pieces (mountain goat, bighorn sheep, grizzly bear, mountain lion, elk and lynx), with the remaining silhouette area filled by deterministic Voronoi pieces. The default preset uses a fixed seed and piece target; uploaded outer silhouettes are parsed separately and can be used with the same inner motif family. The generator checks area coverage, connected components, motif overlap and reciprocal shared-edge ownership.
+
+**Release limitation:** the generated geometry is still a deterministic preview preset, not yet a persisted, hand-curated static bundle. It has not passed machine-specific kerf/bridge/feature validation, paint-color limits or a complete laser-cut manufacturing review. The nine-category catalog is not populated with validated bundles. Keep the template marked preview-only until those gates and the static asset manifest are complete.
 
 
 ## Multi-style template composition
