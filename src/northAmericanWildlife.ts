@@ -55,15 +55,20 @@ function auditSharedEdges(outer: MultiPolygon, pieces: WildlifePiece[]): SharedE
     for (let i = 0; i < ring.length - 1; i++) {
       const a = ring[i], b = ring[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], length2 = dx * dx + dy * dy;
       if (length2 < 1e-10) continue;
-      const splits = vertices.map(point => {
+      const splitMap = new Map<string, { point: Point; t: number }>();
+      for (const point of vertices) {
         const t = ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length2;
         const distance = Math.abs((point[0] - a[0]) * dy - (point[1] - a[1]) * dx);
-        return { point, t, distance };
-      }).filter(item => item.t > 1e-7 && item.t < 1 - 1e-7 && item.distance < 1e-3)
-        .sort((left, right) => left.t - right.t);
-      const chain: Point[] = [a, ...splits.map(item => item.point), b];
+        if (t > 1e-7 && t < 1 - 1e-7 && distance < 1e-3) splitMap.set(keyPoint(point), { point, t });
+      }
+      const splits = [...splitMap.values()].sort((left, right) => left.t - right.t);
+      const rawChain: Point[] = [a, ...splits.map(item => item.point), b];
+      const chain = rawChain.map(point => [q(point[0]), q(point[1])] as Point)
+        .filter((point, index, list) => index === 0 || keyPoint(point) !== keyPoint(list[index - 1]));
       for (let j = 0; j < chain.length - 1; j++) {
-        const from = chain[j], to = chain[j + 1], key = edgeKey(from, to);
+        const from = chain[j], to = chain[j + 1];
+        if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1e-3) continue;
+        const key = edgeKey(from, to);
         const existing = map.get(key);
         if (existing) {
           if (!existing.owners.includes(piece.id)) existing.owners.push(piece.id);
