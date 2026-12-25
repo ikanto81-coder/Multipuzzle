@@ -63,7 +63,7 @@ See:
 - Uploaded outer silhouettes have a separate extraction/review flow; artwork upload, scale, rotation and PNG/SVG/JSON export are separate from cut geometry.
 - The three-color-per-piece metadata rule is enforced; automatic artwork color segmentation is not yet implemented.
 - Only the reindeer / North American wildlife preview bundle is populated. The other eight animal categories are taxonomy entries, not ready-made templates.
-- The fixed-template bundle remains preview-only until the static licensed catalog, machine-specific manufacturing checks, multi-template editor and persistent admin workflow are complete.
+- The fixed-template bundle remains preview-only until the static licensed catalog, machine-specific manufacturing checks, multi-template placement composer is available for the current reindeer bundle; choosing different template types and persistent admin workflow still require the broader fixed catalog and backend.
 - CI runs `npm ci`, tests, production build and a full dependency audit; the latest verified audit reported zero vulnerabilities.
 
 ## Development
