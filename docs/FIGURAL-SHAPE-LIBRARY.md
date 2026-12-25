@@ -160,3 +160,14 @@ Do not import assets with unclear licensing. Silhouette licensing and artwork li
 7. In the product, the user selects a ready bundle and optionally uploads a personal photo.
 
 No dynamic shape authoring, AI-generated template creation or user editing of silhouette geometry is part of V1.
+
+
+## Implementation checkpoint — 2026-12-25
+
+- The catalog taxonomy defines all nine categories, but only the reindeer / North American wildlife preview bundle is populated.
+- The reindeer preset uses a separate forest-category outer silhouette and North American mountain wildlife inner theme.
+- The deterministic inner preview contains six stylized motif pieces (mountain goat, bighorn sheep, grizzly bear, mountain lion, elk and lynx) plus Voronoi remainder pieces. Its fixed app preset targets 72 pieces with seed 17.
+- The generator audits area coverage, motif overlap, connected components and shared-edge ownership. It is still a preview generator; the complete geometry is not yet persisted as a versioned static JSON asset.
+- Uploaded PNG/JPG/WebP outer silhouettes can be extracted, reviewed over the source image, adjusted through alpha/background thresholds and explicitly approved. Direct contour-node editing is not implemented.
+- A typed bundle contract now requires provenance, commercial-use permission and explicit geometry/artwork/manufacturing/license validation gates before a bundle can be marked selectable.
+- The other eight categories remain unpopulated. The current reindeer bundle remains preview-only until artwork-fit, machine-specific manufacturing, kerf/bridge, static asset persistence and license review are complete.
