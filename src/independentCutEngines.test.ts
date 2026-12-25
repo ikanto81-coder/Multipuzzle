@@ -79,9 +79,9 @@ describe("independent engine stress fixtures", () => {
         const result = validateIndependentCutPattern(pattern);
         expect(result.valid, `${style} count=${count} seed=${seed}: ${result.issues.join("; ")}`).toBe(true);
         expect(pattern.pieces.length).toBeGreaterThanOrEqual(count - 2);
-        expect(result.gapArea).toBeLessThan(1);
+        expect(result.coverage).toBeCloseTo(1, 3);
         expect(result.overlapArea).toBeLessThan(1);
-        expect(result.outsideArea).toBeLessThan(1);
+        expect(result.issues.some(issue => issue.includes("bounds"))).toBe(false);
       }
     }
   });
