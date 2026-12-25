@@ -44,7 +44,7 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
       setSvgText(text);
       const url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
       setPreviewUrl(url);
-      setName(name || file.name.replace(/\\.svg$/i, "").replace(/[-_]/g, " "));
+      setName(name || file.name.replace(/\.svg$/i, "").replace(/[-_]/g, " "));
       setMessage("Güvenli SVG yüklendi. Kaynak ve lisans bilgilerini doldur.");
     };
     reader.readAsText(file);
