@@ -13,6 +13,7 @@ import type { ExtractedSilhouette } from "./silhouetteExtraction";
 import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
 import { REINDEER_SILHOUETTE_PATH, REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
 import { multiPolygonToSvgPath, svgPathToMultiPolygon } from "./figuralGeometry";
+import { createGeometrySnapshot, serializeGeometrySnapshot } from "./geometrySnapshot";
 import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
@@ -91,6 +92,15 @@ export default function App() {
 
   function exportSvg() {
     download(style === "figural" ? "multipuzzle-template.svg" : "multipuzzle.svg", buildSvgContent(), "image/svg+xml");
+  }
+
+  function exportGeometrySnapshot() {
+    if (!figuralPartition) return;
+    const snapshot = createGeometrySnapshot(figuralPartition, {
+      templateId: customSilhouette ? "user-silhouette.v1" : "na-mountain.reindeer",
+      templateVersion: 1, seed: 17, requestedPieceCount: 72, width: 1000, height: 700
+    });
+    download("multipuzzle-geometry-v1.json", serializeGeometrySnapshot(snapshot), "application/json");
   }
 
   function exportPng() {
@@ -208,7 +218,7 @@ export default function App() {
         <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => setArtScale(Number(e.target.value))}/>
         <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => setArtRotation(Number(e.target.value))}/>
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
-        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={exportPng}>PNG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? { ...template, selectedOuterSilhouette: customSilhouette, innerPartition: figuralPartition } : null, artwork: { source: photo ? "user-uploaded-not-embedded" : artwork.src, scale: artScale, rotation: artRotation } }, null, 2), "application/json")}>JSON</button></div>
+        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={exportPng}>PNG dışa aktar</button>{style === "figural" && <button className="secondary" disabled={!figuralPartition?.validation.valid || (figuralPartition?.sharedEdges.issues.length ?? 1) > 0} onClick={exportGeometrySnapshot}>Sürümlü geometri JSON</button>}<button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? { ...template, selectedOuterSilhouette: customSilhouette, innerPartition: figuralPartition } : null, artwork: { source: photo ? "user-uploaded-not-embedded" : artwork.src, scale: artScale, rotation: artRotation } }, null, 2), "application/json")}>JSON</button></div>
       </aside>
 
       <section className="preview-panel">
