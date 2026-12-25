@@ -227,7 +227,7 @@ export default function App() {
     <section className="workspace">
       <aside className="controls">
         <div className="section-heading"><span>01</span><h2>Kesim stili</h2></div>
-        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); if (item.id === "figural") { setUseSharedEdgeEngine(false); } else { setCutStyle(item.id as CutStyle); setUseSharedEdgeEngine(true); } }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
+        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); setColorAudit(null); if (item.id === "figural") { setUseSharedEdgeEngine(false); } else { setCutStyle(item.id as CutStyle); setUseSharedEdgeEngine(true); } }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
         {style !== "figural" && <div className="engine-switch">
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
@@ -251,7 +251,7 @@ export default function App() {
           <div className="section-heading"><span>03</span><h2>İç parça teması</h2></div>
           <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu ilk örnek şablonun sabit iç tema kategorisi. Farklı kategori kombinasyonları, kendi geometrileri hazırlanıp doğrulandıkça kataloğa eklenecek.</small></div>
           <label className="field-label">Önizleme parça sayısı <b>{count}</b></label>
-          <input type="range" min="12" max="180" step="4" value={count} onChange={e => setCount(Number(e.target.value))}/>
+          <input type="range" min="12" max="180" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); setColorAudit(null); }}/>
 
           <div className="section-heading"><span>04</span><h2>Görsel katmanı</h2></div>
           <label className="field-label">Hazır görsel seçeneği</label>
@@ -265,10 +265,10 @@ export default function App() {
         </> : <>
           <div className="section-heading"><span>02</span><h2>Parça ayarları</h2></div>
           <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => setCount(Number(e.target.value))}/>
-          <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => setSeed(Number(e.target.value))}/>
+          <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => { setSeed(Number(e.target.value)); setColorAudit(null); }}/>
           <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
           <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
-          {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
+          {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); setColorAudit(null); }}>Fotoğrafı kaldır</button><button className="secondary" onClick={analyzePhotoColors}>Parça başına renk analizi</button>{colorAudit && <div className="template-status"><b>{colorAudit.valid ? "✓ Üç renk sınırı kontrol edildi" : "Kontrol gerekli"}</b><small>{colorAudit.pieces.length} parça analiz edildi</small>{colorAudit.pieces.slice(0, 12).map(piece => <span key={piece.pieceId}>{piece.pieceId}: {piece.palette.join(" · ")} ({piece.sourceColorCount} kaynak renk)</span>)}{colorAudit.issues.slice(0, 6).map((issue, index) => <small key={index}>{issue}</small>)}</div>}</>}
         </>}
         <div className="section-heading"><span>05</span><h2>Görsel ölçeği ve açısı</h2></div>
         <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => { setArtScale(Number(e.target.value)); setColorAudit(null); }}/>
