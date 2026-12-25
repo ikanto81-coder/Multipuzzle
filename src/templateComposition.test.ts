@@ -45,7 +45,7 @@ describe("composable template geometry", () => {
     expect(compositionArea(composition)).toBeCloseTo(10000);
     expect(validateComposition(composition).valid).toBe(true);
   });
-});
+
   it("rejects overlapping or incomplete combinations", () => {
     const composition = composeTemplates(
       [left],
@@ -79,3 +79,4 @@ describe("composable template geometry", () => {
     expect(validateComposition(composition).valid).toBe(true);
   });
 
+});
