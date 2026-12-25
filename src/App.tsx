@@ -24,7 +24,7 @@ export default function App() {
   const [view, setView] = useState<"dashboard" | "studio" | "tests">("dashboard");
   const [style, setStyle] = useState<PuzzleStyle>("organic");
   const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(true);
-  const [cutStyle, setCutStyle] = useState<CutStyle>("classic");
+  const [cutStyle, setCutStyle] = useState<CutStyle>("organic");
   const [count, setCount] = useState(80);
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
