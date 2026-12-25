@@ -31,7 +31,7 @@ describe("fixed template bundle contract", () => {
       inner: { ...previewBundle.inner, status: "validated" },
       validation: {
         outerContour: true, innerContours: true, completeCoverage: true, noGaps: true,
-        noOverlaps: true, sharedEdges: true, artworkAlignment: true, manufacturingPreflight: true
+        noOverlaps: true, sharedEdges: true, artworkAlignment: true, manufacturingPreflight: true, licensesApproved: true
       },
       status: "validated"
     };
