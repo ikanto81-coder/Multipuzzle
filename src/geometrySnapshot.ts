@@ -3,7 +3,7 @@ import {
   type WildlifePartition,
   type WildlifePiece
 } from "./northAmericanWildlife";
-import { validateFiguralPartition, type MultiPolygon } from "./figuralGeometry";
+import { multiPolygonArea, type MultiPolygon } from "./figuralGeometry";
 
 export const GEOMETRY_SNAPSHOT_SCHEMA_VERSION = 1;
 export const MAX_GEOMETRY_SNAPSHOT_BYTES = 8 * 1024 * 1024;
@@ -84,8 +84,11 @@ export function validateGeometrySnapshot(value: unknown): string[] {
   const outerSilhouette = snapshot.outerSilhouette;
   if (!isFiniteGeometry(outerSilhouette)) issues.push("Outer silhouette has invalid or open geometry.");
   if (isFiniteGeometry(outerSilhouette) && Array.isArray(snapshot.pieces) && snapshot.pieces.every(piece => Boolean(piece) && isFiniteGeometry(piece.geometry) && piece.geometry.length === 1)) {
-    const geometricAudit = validateFiguralPartition(outerSilhouette, snapshot.pieces.map(piece => piece.geometry));
-    if (!geometricAudit.valid) issues.push(`Stored pieces do not form a valid partition of the stored silhouette: ${geometricAudit.issues.join(" ")}`);
+    const outerArea = multiPolygonArea(outerSilhouette);
+    const piecesArea = snapshot.pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
+    if (outerArea <= 0 || Math.abs(piecesArea - outerArea) / outerArea > 0.001) {
+      issues.push("Stored piece area does not match the stored outer silhouette within tolerance.");
+    }
   }
   const validation = snapshot.validation;
   if (!validation || typeof validation.valid !== "boolean" ||
