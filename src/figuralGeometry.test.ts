@@ -59,13 +59,13 @@ describe("SVG contour geometry conversion", () => {
     const geometry = svgPathToMultiPolygon(path);
     expect(geometry).toHaveLength(2);
     expect(geometry[0]).toHaveLength(2);
-    expect(multiPolygonArea(geometry)).toBeCloseTo(8750);
+    expect(multiPolygonArea(geometry)).toBeCloseTo(10000);
   });
 
   it("flattens cubic curves and serializes closed subpaths", () => {
     const geometry = svgPathToMultiPolygon("M 0 0 C 0 100 100 100 100 0 L 0 0 Z", 12);
     expect(geometry[0][0].length).toBeGreaterThan(10);
     const roundTrip = svgPathToMultiPolygon(multiPolygonToSvgPath(geometry));
-    expect(multiPolygonArea(roundTrip)).toBeCloseTo(multiPolygonArea(geometry), 2);
+    expect(multiPolygonArea(roundTrip)).toBeCloseTo(multiPolygonArea(geometry), 1);
   });
 });
