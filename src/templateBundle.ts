@@ -9,7 +9,7 @@ export type TemplateBundle = {
   name: string;
   dimensions: { width: number; height: number; viewBox: string };
   outer: { category: string; assetPath: string; closedContour: boolean; provenance: AssetProvenance };
-  inner: { category: string; geometryPath: string; pieceCount: number; status: BundleStatus; provenance: GeometryProvenance };
+  inner: { category: string; geometryPath?: string; pieceCount: number; status: BundleStatus; provenance: GeometryProvenance };
   artworkOptions: Array<{
     id: string;
     mode: BundleArtworkMode;
@@ -56,12 +56,13 @@ export function validateTemplateBundle(bundle: TemplateBundle): string[] {
   if (!bundle.outer.assetPath.startsWith("/templates/") || !bundle.outer.assetPath.endsWith(".svg")) issues.push("Outer silhouette must reference a catalog SVG under /templates/.");
   if (!bundle.inner.category.trim()) issues.push("Inner geometry category is required independently of the outer category.");
   if (bundle.inner.provenance.kind === "generated" && !bundle.inner.provenance.generatorId) issues.push("Generated inner geometry needs a stable generator id.");
+  if (bundle.inner.provenance.kind === "generated" && bundle.inner.geometryPath && (!bundle.inner.geometryPath.startsWith("/templates/") || !bundle.inner.geometryPath.endsWith(".json"))) issues.push("Generated geometry cache must reference a catalog JSON asset under /templates/.");
   if (bundle.inner.provenance.kind === "curated") {
     try {
       if (!bundle.inner.provenance.sourceUrl || new URL(bundle.inner.provenance.sourceUrl).protocol !== "https:" || !bundle.inner.provenance.licenseId || bundle.inner.provenance.commercialUseAllowed !== true) issues.push("Curated inner geometry needs approved HTTPS commercial-use provenance.");
     } catch { issues.push("Curated inner geometry source URL is invalid."); }
   }
-  if (!bundle.inner.geometryPath.startsWith("/templates/") || !bundle.inner.geometryPath.endsWith(".json")) issues.push("Inner geometry must reference a catalog JSON asset under /templates/.");
+  if (bundle.inner.provenance.kind === "curated" && (!bundle.inner.geometryPath || !bundle.inner.geometryPath.startsWith("/templates/") || !bundle.inner.geometryPath.endsWith(".json"))) issues.push("Curated inner geometry must reference a catalog JSON asset under /templates/.");
   if (!Number.isInteger(bundle.inner.pieceCount) || bundle.inner.pieceCount < 1) issues.push("Inner geometry piece count must be positive.");
   if (bundle.artworkOptions.length === 0) issues.push("At least one artwork option is required.");
   const artworkIds = new Set<string>();
