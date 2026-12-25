@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { figureCategories, validateFigureAsset, type FigureAsset, type FigureManifest } from "./figureLibrary";
+import { figureCategories, inspectSvgMarkup, validateFigureAsset, type FigureAsset, type FigureManifest, type SvgInspection } from "./figureLibrary";
 
 type DraftFigure = FigureAsset & { previewUrl: string };
 const emptyManifest: FigureManifest = { schemaVersion: 1, figures: [] };
@@ -13,6 +13,8 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
   const [sourceUrl, setSourceUrl] = useState("");
   const [creator, setCreator] = useState("");
   const [license, setLicense] = useState<FigureAsset["source"]["license"]>("unknown");
+  const [licenseUrl, setLicenseUrl] = useState("");
+  const [svgInspection, setSvgInspection] = useState<SvgInspection | null>(null);
   const [commercial, setCommercial] = useState(false);
   const [svgText, setSvgText] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
@@ -44,51 +46,35 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
   }
 
   function addDraft() {
-    if (!svgText || !name.trim() || !sourceUrl.trim()) { setMessage("İsim, SVG dosyası ve kaynak URL zorunlu."); return; }
+    if (!svgText || !svgInspection || !name.trim() || !sourceUrl.trim()) {
+      setMessage("İsim, güvenli SVG dosyası ve kaynak URL zorunlu."); return;
+    }
+    if (!/^https:\\/\\//i.test(sourceUrl.trim())) {
+      setMessage("Kaynak URL https:// ile başlamalı."); return;
+    }
+    if (license === "custom" && !/^https:\\/\\//i.test(licenseUrl.trim())) {
+      setMessage("Özel lisans için https:// ile başlayan lisans URL'si zorunlu."); return;
+    }
     const slug = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (manifest.figures.some(item => item.id === slug) || drafts.some(item => item.id === slug)) {
+      setMessage("Bu figür kimliği katalogda zaten mevcut."); return;
+    }
     const now = new Date().toISOString();
     const asset: FigureAsset = {
       id: slug, version: 1, name: name.trim(), slug, category, tags: [slug],
       roles: [role], format: "svg", assetPath: `/figures/${category}/${slug}.svg`,
       previewPath: `/figures/${category}/${slug}-preview.svg`,
-      source: { name: "User supplied source", url: sourceUrl.trim(), creator: creator.trim() || undefined, license, commercialUseAllowed: commercial },
-      geometry: { viewBox: "0 0 1000 1000", closedContour: false, componentCount: 0, hasHoles: false, normalized: false },
+      source: { name: "User supplied source", url: sourceUrl.trim(), creator: creator.trim() || undefined, license,
+        licenseUrl: license === "custom" ? licenseUrl.trim() : undefined, commercialUseAllowed: commercial },
+      geometry: { viewBox: svgInspection.viewBox, closedContour: svgInspection.closedContour,
+        componentCount: svgInspection.componentCount, hasHoles: /fill-rule\\s*=\\s*["']evenodd["']/i.test(svgText),
+        normalized: svgInspection.normalized },
       status: "draft", createdAt: now, updatedAt: now
     };
     const errors = validateFigureAsset(asset);
-    const safeDraft = { ...asset, geometry: { ...asset.geometry, closedContour: /Z\s*(?:<|$)/i.test(svgText), componentCount: 1, normalized: true } };
-    setDrafts(current => [...current, { ...safeDraft, previewUrl }]);
-    setMessage(errors.length ? "Taslak eklendi; kontur/topoloji incelemesi ve lisans doğrulaması bekliyor." : "Taslak eklendi.");
-    setSvgText(""); setPreviewUrl(""); setName("");
+    setDrafts(current => [...current, { ...asset, previewUrl }]);
+    setMessage(errors.length ? "Güvenli SVG taslağı eklendi; geometri/lisans kontrolleri tamamlanmadan yayımlanamaz. " + errors.join(" ")
+      : "Güvenli SVG taslağı eklendi. Yayın öncesi geometrik inceleme zorunludur.");
+    setSvgText(""); setPreviewUrl(""); setSvgInspection(null); setName("");
   }
 
-  function exportManifest() {
-    const output: FigureManifest = { ...manifest, figures: [...manifest.figures, ...drafts.map(({ previewUrl: _preview, ...asset }) => asset)] };
-    const blob = new Blob([JSON.stringify(output, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "figure-manifest-draft.json"; anchor.click();
-    URL.revokeObjectURL(url);
-  }
-
-  return <div className="figure-admin-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="figure-admin" role="dialog" aria-modal="true" aria-label="Figür kütüphanesi yönetimi">
-      <div className="figure-admin-head"><div><span className="eyebrow">MULTIPUZZLE · CATALOG</span><h2>Figür kütüphanesi</h2></div><button className="clear-photo" onClick={onClose}>Kapat ✕</button></div>
-      <div className="figure-admin-warning">Bu ekran şu an yerel katalog hazırlama prototipidir. Sunucu tarafı admin yetkilendirmesi ve kalıcı dosya yükleme servisi henüz bağlı değildir; taslakları manifest olarak dışa aktarır.</div>
-      <p>SVG figür ekle; kategori, kullanım rolü ve lisans kaydını oluştur. Yayınlama için kontur/topoloji ve kaynak incelemesi gereklidir.</p>
-      <div className="figure-admin-grid">
-        <label>Figür adı<input value={name} onChange={e => setName(e.target.value)} placeholder="African elephant"/></label>
-        <label>Kategori<select value={category} onChange={e => setCategory(e.target.value as typeof category)}>{figureCategories.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
-        <label>Rol<select value={role} onChange={e => setRole(e.target.value as typeof role)}><option value="outer-silhouette">Dış siluet</option><option value="inner-piece">İç puzzle parçası</option><option value="both">Her ikisi</option></select></label>
-        <label>SVG dosyası<input type="file" accept=".svg,image/svg+xml" onChange={e => loadSvg(e.target.files?.[0])}/></label>
-        <label>Kaynak URL<input value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} placeholder="https://..."/></label>
-        <label>Üretici / sanatçı<input value={creator} onChange={e => setCreator(e.target.value)} placeholder="Creator name"/></label>
-        <label>Lisans<select value={license} onChange={e => setLicense(e.target.value as typeof license)}><option value="unknown">Bilinmiyor</option><option value="CC0-1.0">CC0 1.0</option><option value="PDM-1.0">Public Domain Mark</option><option value="CC-BY-4.0">CC BY 4.0</option><option value="CC-BY-SA-4.0">CC BY-SA 4.0</option><option value="custom">Özel izin</option></select></label>
-        <label>Ticari kullanım<select value={commercial ? "yes" : "no"} onChange={e => setCommercial(e.target.value === "yes")}><option value="no">Onaylanmadı</option><option value="yes">İzinli</option></select></label>
-      </div>
-      {previewUrl && <div className="figure-admin-item"><img src={previewUrl} alt="Yüklenen SVG önizlemesi"/><span>{message}</span></div>}
-      <div className="figure-admin-actions"><button onClick={addDraft}>Taslağa ekle</button><button className="secondary" onClick={exportManifest}>Manifest taslağını indir ({drafts.length})</button></div>
-      <p>{message}</p>
-      <div className="figure-admin-list">{manifest.figures.map(item => <article className="figure-admin-item" key={item.id}><strong>{item.name}</strong><p>{item.category} · {item.status}</p><small>{item.source.license}</small></article>)}{drafts.map(item => <article className="figure-admin-item" key={item.id}><img src={item.previewUrl} alt=""/><strong>{item.name}</strong><p>{item.category} · draft</p><small>{item.source.license}</small></article>)}</div>
-    </section>
-  </div>;
-}
