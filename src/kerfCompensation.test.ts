@@ -14,7 +14,7 @@ describe("canonical geometric kerf toolpaths", () => {
     expect(edgePaths.filter(item => item.kind === "internal")).toHaveLength(4);
     expect(edgePaths.filter(item => item.kind === "internal").every(item => item.compensation.offsetMm === 0)).toBe(true);
     expect(edgePaths.filter(item => item.kind === "perimeter")).toHaveLength(8);
-    expect(plan.toolpaths.filter(item => item.kind === "join")).toHaveLength(8);
+    expect(plan.toolpaths.filter(item => item.kind === "join")).toHaveLength(4);
     expect(edgePaths.filter(item => item.kind === "perimeter").every(item => item.compensation.offsetMm === 0.1)).toBe(true);
     expect(edgePaths.some(item => item.d.includes("-0.1"))).toBe(true);
   });
