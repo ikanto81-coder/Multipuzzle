@@ -56,7 +56,7 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
 
-  function exportSvg() {
+  function buildSvgContent(): string {
     const image = photo ?? (style === "figural" ? artwork.src : "");
     const clipAttribute = style === "figural" ? ` clip-path="url(#outer-mask)"` : "";
     const artworkMarkup = image
@@ -64,11 +64,45 @@ export default function App() {
       : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
     const paths = useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces;
     const pieceLines = paths.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
-    const mazeOverlay = useSharedEdgeEngine && cutStyle === "maze" ? `<g fill="none" stroke="#b36b3d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${mazePassagePaths.map(path => `<path d="${path}"/>`).join("")}</g>` : "";
+    const mazeOverlay = useSharedEdgeEngine && cutStyle === "maze"
+      ? `<g fill="none" stroke="#b36b3d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${mazePassagePaths.map(path => `<path d="${path}"/>`).join("")}</g>`
+      : "";
     const outer = style === "figural" ? `<path d="${activeOuterPath}" fill="none" stroke="#263c35" stroke-width="5"/>` : "";
     const mask = style === "figural" ? `<clipPath id="outer-mask"><path d="${activeOuterPath}" fill-rule="evenodd"/></clipPath>` : "";
-    const content = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><defs>${mask}</defs>${style === "figural" ? `<g clip-path="url(#outer-mask)">${artworkMarkup}${pieceLines}</g>${outer}` : `${artworkMarkup}${pieceLines}${mazeOverlay}`}</svg>`;
-    download(style === "figural" ? "multipuzzle-reindeer-template.svg" : "multipuzzle.svg", content, "image/svg+xml");
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><defs>${mask}</defs>${style === "figural" ? `<g clip-path="url(#outer-mask)">${artworkMarkup}${pieceLines}</g>${outer}` : `${artworkMarkup}${pieceLines}${mazeOverlay}`}</svg>`;
+  }
+
+  function exportSvg() {
+    download(style === "figural" ? "multipuzzle-template.svg" : "multipuzzle.svg", buildSvgContent(), "image/svg+xml");
+  }
+
+  function exportPng() {
+    const svgBlob = new Blob([buildSvgContent()], { type: "image/svg+xml" });
+    const svgUrl = URL.createObjectURL(svgBlob);
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2000;
+      canvas.height = 1400;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        URL.revokeObjectURL(svgUrl);
+        return;
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        URL.revokeObjectURL(svgUrl);
+        if (!blob) return;
+        const pngUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = pngUrl;
+        anchor.download = "multipuzzle-preview.png";
+        anchor.click();
+        URL.revokeObjectURL(pngUrl);
+      }, "image/png");
+    };
+    image.onerror = () => URL.revokeObjectURL(svgUrl);
+    image.src = svgUrl;
   }
 
   function handlePhoto(file?: File) {
@@ -147,7 +181,7 @@ export default function App() {
         <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => setArtScale(Number(e.target.value))}/>
         <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => setArtRotation(Number(e.target.value))}/>
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
-        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
+        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={exportPng}>PNG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
       </aside>
 
       <section className="preview-panel">
