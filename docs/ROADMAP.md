@@ -5,7 +5,7 @@
 - [x] Add React + TypeScript + Vite app shell.
 - [x] Add deterministic polygon partition prototype.
 - [x] Add image upload, style selection, preview, SVG/JSON export scaffold.
-- [x] Add automated geometry tests and CI (15 suites, 94 tests at the last verified checkpoint; count may change as tests grow).
+- [x] Add automated geometry tests and CI (15 suites, 97 tests at the last verified checkpoint; count may change as tests grow).
 
 ## Phase 1 — geometry correctness
 - [x] Store each shared boundary once and reference it from both adjacent pieces for the current polygon preview engines.
