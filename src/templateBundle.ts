@@ -16,6 +16,7 @@ export type TemplateBundle = {
     assetPath: string;
     width: number;
     height: number;
+    provenance: AssetProvenance;
   }>;
   validation: {
     outerContour: boolean;
