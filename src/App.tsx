@@ -34,6 +34,8 @@ export default function App() {
   const [customSilhouette, setCustomSilhouette] = useState<ExtractedSilhouette | null>(null);
   const activeOuterPath = customSilhouette?.path ?? reindeerPath;
   const [showLines, setShowLines] = useState(true);
+  const [artScale, setArtScale] = useState(100);
+  const [artRotation, setArtRotation] = useState(0);
   const [artworkMode, setArtworkMode] = useState<ArtworkMode>("thematic-fill");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(fixedTemplates[0].id);
   const template = fixedTemplates.find(item => item.id === selectedTemplateId) ?? fixedTemplates[0];
@@ -56,8 +58,9 @@ export default function App() {
 
   function exportSvg() {
     const image = photo ?? (style === "figural" ? artwork.src : "");
+    const clipAttribute = style === "figural" ? ` clip-path="url(#outer-mask)"` : "";
     const artworkMarkup = image
-      ? `<image href="${image}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clip-path="url(#outer-mask)"/>`
+      ? `<g transform="translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)"><image href="${image}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"${clipAttribute}/></g>`
       : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
     const paths = useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces;
     const pieceLines = paths.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
@@ -140,6 +143,9 @@ export default function App() {
           <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
           {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
         </>}
+        <div className="section-heading"><span>05</span><h2>Görsel ölçeği ve açısı</h2></div>
+        <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => setArtScale(Number(e.target.value))}/>
+        <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => setArtRotation(Number(e.target.value))}/>
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
         <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? template : null }, null, 2), "application/json")}>JSON</button></div>
       </aside>
@@ -149,10 +155,10 @@ export default function App() {
         <div className={style === "figural" ? "canvas-wrap figural-canvas" : "canvas-wrap"}>
           {style === "figural" ? <svg viewBox="0 0 1000 700" role="img" aria-label="Ren geyiği dış siluetli puzzle şablonu">
             <defs><clipPath id="reindeer-outer"><path d={activeOuterPath} fillRule="evenodd"/></clipPath></defs>
-            <image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/>
+            <g transform={`translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)`}><image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/></g>
             {showLines && <g clipPath="url(#reindeer-outer)">{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88"/>)}</g>}
             <path d={activeOuterPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round" fillRule="evenodd"/>
-          </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/> : <rect width="1000" height="700" fill="#e8e2d7"/>}{(useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}{showLines && useSharedEdgeEngine && cutStyle === "maze" && <g fill="none" stroke="#b36b3d" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity=".95">{mazePassagePaths.map((path, index) => <path key={index} d={path}/>)}</g>}</svg>}
+          </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <g transform={`translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)`}><image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/></g> : <rect width="1000" height="700" fill="#e8e2d7"/>}{(useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}{showLines && useSharedEdgeEngine && cutStyle === "maze" && <g fill="none" stroke="#b36b3d" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity=".95">{mazePassagePaths.map((path, index) => <path key={index} d={path}/>)}</g>}</svg>}
           {style !== "figural" && !photo && <div className="canvas-hint">Fotoğraf yüklediğinde burada puzzle önizlemesini göreceksin.</div>}
         </div>
         <div className="preview-meta"><span><b>{useSharedEdgeEngine ? cutPattern.pieces.length : geometry.pieces.length}</b> önizleme parçası</span><span><b>{useSharedEdgeEngine ? cutPattern.edges.length : (validation.coverage * 100).toFixed(2) + "%"}</b> {useSharedEdgeEngine ? "paylaşılan kenar" : "alan kapsamı"}</span><span><b>{seed}</b> seed</span></div>
