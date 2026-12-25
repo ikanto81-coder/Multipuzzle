@@ -156,7 +156,7 @@ export default function App() {
     {showFigureAdmin && <FigureLibraryAdmin onClose={() => setShowFigureAdmin(false)} /> }
     {showTemplateCatalog && <TemplateCatalogPanel onClose={() => setShowTemplateCatalog(false)} onSelect={templateId => { setSelectedTemplateId(templateId); setCustomSilhouette(null); setStyle("figural"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} /> }
     {showComposer && <TemplateComposer onClose={() => setShowComposer(false)} /> }
-    {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} onOpenTests={() => setView("tests")} /> : view === "tests" ? <AdminTestCenter onBack={() => setView("dashboard")} /> : <>
+    {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} onOpenTests={() => setView("tests")} onOpenTemplates={() => setShowTemplateCatalog(true)} onOpenComposer={() => setShowComposer(true)} /> : view === "tests" ? <AdminTestCenter onBack={() => setView("dashboard")} /> : <>
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
     <section className="workspace">
       <aside className="controls">
