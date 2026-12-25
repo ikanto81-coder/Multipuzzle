@@ -106,7 +106,7 @@ export function clipToSilhouette(piece: MultiPolygon, silhouette: MultiPolygon):
 
 /** Convert a closed SVG path (M/L/C/Z absolute commands) into polygon-clipping coordinates. */
 export function svgPathToMultiPolygon(path: string, curveSteps = 16): MultiPolygon {
-  const tokens = path.match(/[MLCZ]|-?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?/g) ?? [];
+  const tokens = path.match(/[MLCZ]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g) ?? [];
   const rings: Ring[] = [];
   let index = 0, command = "", current: Coordinate = [0, 0], start: Coordinate = [0, 0], ring: Ring = [];
   const readPoint = (): Coordinate => {
