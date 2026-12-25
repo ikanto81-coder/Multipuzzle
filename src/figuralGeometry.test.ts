@@ -5,6 +5,8 @@ import {
   subtractMotifs,
   unionMotifs,
   validateFiguralPartition,
+  svgPathToMultiPolygon,
+  multiPolygonToSvgPath,
   type MultiPolygon
 } from "./figuralGeometry";
 
