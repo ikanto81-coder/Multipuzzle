@@ -70,3 +70,19 @@ describe("independent partition geometry safeguards", () => {
     expect(result.issues.some(issue=>issue.includes("bounds"))).toBe(true);
   });
 });
+
+describe("independent engine stress fixtures", () => {
+  it.each(["organic", "maze", "dendrite"] as IndependentStyle[])("%s preserves a valid partition across preview sizes and seeds", style => {
+    for (const count of [12, 32, 96]) {
+      for (const seed of [1, 17, 2026]) {
+        const pattern = generateIndependentCutPattern(style, count, seed, 900, 600);
+        const result = validateIndependentCutPattern(pattern);
+        expect(result.valid, `${style} count=${count} seed=${seed}: ${result.issues.join("; ")}`).toBe(true);
+        expect(pattern.pieces.length).toBeGreaterThanOrEqual(count - 2);
+        expect(result.gapArea).toBeLessThan(1);
+        expect(result.overlapArea).toBeLessThan(1);
+        expect(result.outsideArea).toBeLessThan(1);
+      }
+    }
+  });
+});
