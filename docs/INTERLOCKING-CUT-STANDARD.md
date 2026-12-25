@@ -72,3 +72,11 @@ The presets are starting points only. Physical dimensions are evaluated after th
 - Figural motif insertion, silhouette clipping with topology preservation, true irregular Organic tessellation, transition adapters, kerf compensation and machine-specific manufacturing validation remain future work.
 
 A style must not be described as production-ready or laser-ready until its own geometry, visual fixtures, coverage/overlap validation and manufacturing constraints have been verified.
+
+
+## Manufacturing preflight additions
+
+- Minimum piece width is measured using convex-hull caliper widths, so narrow diagonal pieces are not incorrectly accepted by an axis-aligned bounding box.
+- Manufacturing profile values (kerf, minimum area, minimum piece width and minimum feature) must be finite and positive.
+- The laser paint-color rule is enforced as metadata validation: no merged piece may be assigned more than three distinct paint colors. Automatic raster artwork color segmentation and assignment are not implemented yet.
+- Kerf compensation remains fail-closed for unsupported curved or non-rectangular toolpaths; passing the preview geometry validator does not mean the output is machine-ready.
