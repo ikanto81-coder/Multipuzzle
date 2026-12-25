@@ -50,3 +50,20 @@ describe("figural boolean geometry", () => {
     expect(result.issues.length).toBeGreaterThan(0);
   });
 });
+
+describe("SVG contour geometry conversion", () => {
+  it("preserves holes and disconnected outer components", () => {
+    const path = "M 0 0 L 100 0 L 100 100 L 0 100 Z M 25 25 L 75 25 L 75 75 L 25 75 Z M 150 0 L 200 0 L 200 50 L 150 50 Z";
+    const geometry = svgPathToMultiPolygon(path);
+    expect(geometry).toHaveLength(2);
+    expect(geometry[0]).toHaveLength(2);
+    expect(multiPolygonArea(geometry)).toBeCloseTo(8750);
+  });
+
+  it("flattens cubic curves and serializes closed subpaths", () => {
+    const geometry = svgPathToMultiPolygon("M 0 0 C 0 100 100 100 100 0 L 0 0 Z", 12);
+    expect(geometry[0][0].length).toBeGreaterThan(10);
+    const roundTrip = svgPathToMultiPolygon(multiPolygonToSvgPath(geometry));
+    expect(multiPolygonArea(roundTrip)).toBeCloseTo(multiPolygonArea(geometry), 2);
+  });
+});
