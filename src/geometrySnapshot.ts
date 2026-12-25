@@ -104,6 +104,9 @@ export function createGeometrySnapshot(
   options: { templateId?: string; templateVersion?: number; seed?: number; requestedPieceCount?: number; width?: number; height?: number } = {}
 ): GeometrySnapshot {
   const { templateId = "na-mountain.reindeer", templateVersion = 1, seed = 17, requestedPieceCount = 80, width = 1000, height = 700 } = options;
+  if (!partition.validation.valid || partition.sharedEdges.issues.length > 0) {
+    throw new Error("Cannot persist invalid geometry snapshot: partition coverage or shared-edge validation failed.");
+  }
   const payload: Omit<GeometrySnapshot, "checksum"> = {
     schemaVersion: 1,
     template: { id: templateId, version: templateVersion, width, height },
