@@ -1,13 +1,15 @@
 export type BundleArtworkMode = "thematic-fill" | "full-figure";
 export type BundleStatus = "draft" | "preview-only" | "validated";
+export type AssetProvenance = { sourceUrl: string; licenseId: string; licenseUrl?: string; commercialUseAllowed: boolean };
+export type GeometryProvenance = { kind: "generated" | "curated"; generatorId?: string; sourceUrl?: string; licenseId?: string; commercialUseAllowed?: boolean };
 
 export type TemplateBundle = {
   id: string;
   version: number;
   name: string;
   dimensions: { width: number; height: number; viewBox: string };
-  outer: { category: string; assetPath: string; closedContour: boolean };
-  inner: { category: string; geometryPath: string; pieceCount: number; status: BundleStatus };
+  outer: { category: string; assetPath: string; closedContour: boolean; provenance: AssetProvenance };
+  inner: { category: string; geometryPath: string; pieceCount: number; status: BundleStatus; provenance: GeometryProvenance };
   artworkOptions: Array<{
     id: string;
     mode: BundleArtworkMode;
@@ -23,12 +25,12 @@ export type TemplateBundle = {
     noOverlaps: boolean;
     sharedEdges: boolean;
     artworkAlignment: boolean;
-    manufacturingPreflight: boolean;
+    manufacturingPreflight: boolean;\n    licensesApproved: boolean;
   };
   status: BundleStatus;
 };
 
-const idPattern = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+const idPattern = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;\n\nfunction isApprovedProvenance(provenance: AssetProvenance): boolean {\n  try {\n    return new URL(provenance.sourceUrl).protocol === "https:" && Boolean(provenance.licenseId.trim()) && provenance.commercialUseAllowed === true && (provenance.licenseId !== "custom" || Boolean(provenance.licenseUrl && new URL(provenance.licenseUrl).protocol === "https:"));\n  } catch { return false; }\n}
 
 export function validateTemplateBundle(bundle: TemplateBundle): string[] {
   const issues: string[] = [];
@@ -41,10 +43,13 @@ export function validateTemplateBundle(bundle: TemplateBundle): string[] {
   }
   if (viewBox !== `0 0 ${width} ${height}`) issues.push("Bundle viewBox must match its canonical dimensions.");
   if (!bundle.outer.category.trim()) issues.push("Outer silhouette category is required.");
+  if (!isApprovedProvenance(bundle.outer.provenance)) issues.push("Outer silhouette provenance/license is not approved for commercial use.");
   if (!bundle.outer.assetPath.startsWith("/templates/") || !bundle.outer.assetPath.endsWith(".svg")) {
     issues.push("Outer silhouette must reference a catalog SVG under /templates/.");
   }
   if (!bundle.inner.category.trim()) issues.push("Inner geometry category is required independently of the outer category.");
+  if (bundle.inner.provenance.kind === "generated" && !bundle.inner.provenance.generatorId) issues.push("Generated inner geometry needs a stable generator id.");
+  if (bundle.inner.provenance.kind === "curated" && (!bundle.inner.provenance.sourceUrl || !bundle.inner.provenance.licenseId || bundle.inner.provenance.commercialUseAllowed !== true)) issues.push("Curated inner geometry needs commercial-use provenance.");
   if (!bundle.inner.geometryPath.startsWith("/templates/") || !bundle.inner.geometryPath.endsWith(".json")) {
     issues.push("Inner geometry must reference a catalog JSON asset under /templates/.");
   }
@@ -56,6 +61,7 @@ export function validateTemplateBundle(bundle: TemplateBundle): string[] {
     artworkIds.add(option.id);
     if (!option.assetPath.startsWith("/templates/")) issues.push(`Artwork ${option.id} must be stored under /templates/.`);
     if (option.width !== width || option.height !== height) issues.push(`Artwork ${option.id} dimensions do not match the bundle canvas.`);
+    if (!isApprovedProvenance(option.provenance)) issues.push(`Artwork ${option.id} provenance/license is not approved for commercial use.`);
   }
   if (bundle.status === "validated") {
     for (const [key, passed] of Object.entries(bundle.validation)) {
