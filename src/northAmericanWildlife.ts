@@ -2,7 +2,7 @@ import { generatePuzzle } from "./geometry";
 import { REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
 import {
   clipToSilhouette, fillRemainderWithCells, multiPolygonArea, subtractMotifs, unionMotifs,
-  type MultiPolygon
+  type MultiPolygon, type PartitionValidation
 } from "./figuralGeometry";
 
 type Point = [number, number];
@@ -30,7 +30,7 @@ function splitConnectedComponents(geometry: MultiPolygon): MultiPolygon[] {
 export type WildlifePiece = { id: string; label?: string; geometry: MultiPolygon; kind: "animal-motif" | "filler" };
 export type WildlifePartition = {
   pieces: WildlifePiece[];
-  validation: ReturnType<typeof validateFiguralPartition>;
+  validation: PartitionValidation;
 };
 
 /**
