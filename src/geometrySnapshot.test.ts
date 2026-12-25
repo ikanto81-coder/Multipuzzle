@@ -40,7 +40,7 @@ describe("versioned geometry snapshots", () => {
     const issues = validateGeometrySnapshot(changed).join(" ");
     expect(issues).toContain("schema version");
     expect(issues).toContain("Duplicate piece id");
-    expect(issues).toContain("invalid or open geometry");
+    expect(issues).toContain("invalid, open or disconnected geometry");
   });
 
   it("refuses snapshots that fail geometry or shared-edge validation", () => {
