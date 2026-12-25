@@ -124,6 +124,7 @@ export default function App() {
 
   function handlePhoto(file?: File) {
     if (!file) return;
+    setPhoto(null); setPhotoError(null);
     const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
     if (!allowedTypes.has(file.type)) {
       setPhotoError("Yalnızca JPG, PNG veya WebP görsel yükleyebilirsin. SVG ve diğer dosya türleri kabul edilmez.");
