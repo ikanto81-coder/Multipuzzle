@@ -61,7 +61,7 @@ export function validateGeometrySnapshot(value: unknown): string[] {
     issues.push("Template identity, version and dimensions are invalid.");
   }
   const generator = snapshot.generator;
-  if (!generator || !generator.id.trim() || !Number.isInteger(generator.version) || generator.version < 1 ||
+  if (!generator || typeof generator.id !== "string" || !generator.id.trim() || !Number.isInteger(generator.version) || generator.version < 1 ||
       !Number.isInteger(generator.seed) || !Number.isInteger(generator.requestedPieceCount) ||
       generator.requestedPieceCount < 1 || generator.requestedPieceCount > 400) {
     issues.push("Generator metadata is invalid.");
@@ -83,7 +83,7 @@ export function validateGeometrySnapshot(value: unknown): string[] {
   }
   const outerSilhouette = snapshot.outerSilhouette;
   if (!isFiniteGeometry(outerSilhouette)) issues.push("Outer silhouette has invalid or open geometry.");
-  if (isFiniteGeometry(outerSilhouette) && Array.isArray(snapshot.pieces) && snapshot.pieces.every(piece => isFiniteGeometry(piece.geometry) && piece.geometry.length === 1)) {
+  if (isFiniteGeometry(outerSilhouette) && Array.isArray(snapshot.pieces) && snapshot.pieces.every(piece => Boolean(piece) && isFiniteGeometry(piece.geometry) && piece.geometry.length === 1)) {
     const geometricAudit = validateFiguralPartition(outerSilhouette, snapshot.pieces.map(piece => piece.geometry));
     if (!geometricAudit.valid) issues.push(`Stored pieces do not form a valid partition of the stored silhouette: ${geometricAudit.issues.join(" ")}`);
   }
