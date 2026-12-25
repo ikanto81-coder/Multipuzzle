@@ -33,7 +33,6 @@ describe("manufacturing dimensional preflight", () => {
     expect(result.issues.some(issue => issue.includes("open contour"))).toBe(true);
     expect(result.issues.some(issue => issue.includes("Kerf"))).toBe(true);
   });
-});
 
   it("detects a narrow diagonal piece using its true caliper width", () => {
     const root = Math.SQRT1_2, cx = 50, cy = 50, halfLength = 50, halfWidth = 2;
@@ -55,3 +54,4 @@ describe("manufacturing dimensional preflight", () => {
     expect(result.valid).toBe(false);
     expect(result.issues.some(issue => issue.includes("finite value"))).toBe(true);
   });
+});
