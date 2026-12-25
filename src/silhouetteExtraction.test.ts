@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {createForegroundMask,extractSilhouette} from "./silhouetteExtraction";
+import {createForegroundMask,extractSilhouette,traceMaskContour} from "./silhouetteExtraction";
 describe("uploaded silhouette extraction",()=>{
  it("uses alpha transparency for logos",()=>{
   const data=new Uint8ClampedArray(4*4*4);
@@ -17,3 +17,18 @@ describe("uploaded silhouette extraction",()=>{
  });
  it("rejects empty masks",()=>expect(()=>extractSilhouette({width:2,height:2,data:new Uint8ClampedArray(16)})).toThrow());
 });
+
+ it("traces every disconnected foreground component",()=>{
+  const mask=new Uint8Array(7*3);
+  mask[1*7+1]=1; mask[1*7+2]=1; mask[1*7+5]=1;
+  const path=traceMaskContour(mask,7,3);
+  expect((path.match(/M /g)??[]).length).toBe(2);
+  expect((path.match(/ Z/g)??[]).length).toBe(2);
+ });
+ it("preserves an interior hole as a separate reversed contour",()=>{
+  const mask=new Uint8Array(5*5);
+  for(let y=1;y<=3;y++)for(let x=1;x<=3;x++)if(!(x===2&&y===2))mask[y*5+x]=1;
+  const path=traceMaskContour(mask,5,5);
+  expect((path.match(/M /g)??[]).length).toBe(2);
+  expect((path.match(/ Z/g)??[]).length).toBe(2);
+ });
