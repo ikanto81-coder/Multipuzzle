@@ -19,7 +19,7 @@ The outer silhouette is independent from inner cut geometry and artwork. It may 
 - One upload may be assigned to silhouette, artwork, or both by explicit user choice.
 
 ## Current implementation
-src/silhouetteExtraction.ts provides a deterministic raster-mask core for transparent images and simple flat-background logos/illustrations, plus closed external contour tracing. This is not general semantic image segmentation. Gradients, shadows, complex photographs, holes, and multiple disconnected objects need stronger segmentation or manual contour refinement. The user must review the result. It is not manufacturing-certified.
+src/silhouetteExtraction.ts provides a deterministic raster-mask core for transparent images and simple flat-background logos/illustrations. It traces all detected boundary loops, including holes and disconnected foreground components. The Puzzle Studio importer accepts PNG/JPG/WebP up to 12 MB, normalizes the source into a 1000 × 700 review canvas, previews the contour over the source, and exposes alpha/color thresholds plus explicit approve/reject controls. SVG uploads are intentionally excluded from this image-import path. This is not general semantic image segmentation: gradients, shadows, complex photographs and touching objects may still require manual cleanup or stronger segmentation. The current UI review is visual and threshold-based; it does not yet provide direct node editing. It is not manufacturing-certified.
 
 ## Acceptance criteria
 - Transparent logo imports use alpha.
