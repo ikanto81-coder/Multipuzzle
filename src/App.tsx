@@ -14,6 +14,7 @@ import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife"
 import { REINDEER_SILHOUETTE_PATH, REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
 import { multiPolygonToSvgPath, svgPathToMultiPolygon } from "./figuralGeometry";
 import { createGeometrySnapshot, serializeGeometrySnapshot } from "./geometrySnapshot";
+import { segmentArtworkByPiece } from "./artworkColorSegmentation";
 import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
@@ -39,6 +40,7 @@ export default function App() {
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [colorAudit, setColorAudit] = useState<{ valid: boolean; pieces: Array<{ pieceId: string; sourceColorCount: number; palette: string[] }>; issues: string[] } | null>(null);
   const [customSilhouette, setCustomSilhouette] = useState<ExtractedSilhouette | null>(null);
   const activeOuterPath = customSilhouette?.path ?? REINDEER_SILHOUETTE_PATH;
   const [showLines, setShowLines] = useState(true);
@@ -132,9 +134,63 @@ export default function App() {
     image.src = svgUrl;
   }
 
+  async function analyzePhotoColors() {
+    if (!photo) return;
+    setColorAudit(null);
+    try {
+      const source = new Image();
+      source.src = photo;
+      await source.decode();
+      const width = 250, height = 175;
+      const imageCanvas = document.createElement("canvas");
+      imageCanvas.width = width; imageCanvas.height = height;
+      const imageContext = imageCanvas.getContext("2d", { willReadFrequently: true });
+      if (!imageContext) throw new Error("Görsel analiz tuvali başlatılamadı.");
+      const scale = Math.max(width / source.naturalWidth, height / source.naturalHeight);
+      imageContext.translate(width / 2, height / 2);
+      imageContext.rotate(artRotation * Math.PI / 180);
+      imageContext.scale(artScale / 100, artScale / 100);
+      imageContext.drawImage(source, -source.naturalWidth * scale / 2, -source.naturalHeight * scale / 2, source.naturalWidth * scale, source.naturalHeight * scale);
+      imageContext.setTransform(1, 0, 0, 1, 0, 0);
+      const pixels = imageContext.getImageData(0, 0, width, height);
+      const paths = style === "figural"
+        ? figuralPaths
+        : (useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => piece.path);
+      if (!paths.length) throw new Error("Analiz edilecek puzzle parçası bulunamadı.");
+      const maskCanvas = document.createElement("canvas");
+      maskCanvas.width = width; maskCanvas.height = height;
+      const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
+      if (!maskContext) throw new Error("Parça maskesi tuvali başlatılamadı.");
+      const pieces: Array<{ pieceId: string; sourceColorCount: number; palette: string[] }> = [];
+      const issues: string[] = [];
+      for (let index = 0; index < paths.length; index++) {
+        maskContext.clearRect(0, 0, width, height);
+        maskContext.setTransform(width / 1000, 0, 0, height / 700, 0, 0);
+        maskContext.fill(new Path2D(paths[index]), "evenodd");
+        maskContext.setTransform(1, 0, 0, 1, 0, 0);
+        const maskPixels = maskContext.getImageData(0, 0, width, height).data;
+        const mask = new Uint8Array(width * height);
+        for (let pixel = 0; pixel < mask.length; pixel++) mask[pixel] = maskPixels[pixel * 4 + 3] > 0 ? 1 : 0;
+        const result = segmentArtworkByPiece(pixels, [{ pieceId: `piece-${index + 1}`, mask }]);
+        if (!result.valid || !result.pieces[0]) {
+          issues.push(...result.issues.map(issue => `Parça ${index + 1}: ${issue}`));
+          continue;
+        }
+        pieces.push({
+          pieceId: result.pieces[0].pieceId,
+          sourceColorCount: result.pieces[0].sourceColorCount,
+          palette: result.pieces[0].palette.map(color => color.hex)
+        });
+      }
+      setColorAudit({ valid: issues.length === 0 && pieces.length === paths.length, pieces, issues });
+    } catch (error) {
+      setColorAudit({ valid: false, pieces: [], issues: [error instanceof Error ? error.message : "Görsel renk analizi tamamlanamadı."] });
+    }
+  }
+
   function handlePhoto(file?: File) {
     if (!file) return;
-    setPhoto(null); setPhotoError(null);
+    setPhoto(null); setPhotoError(null); setColorAudit(null);
     const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
     if (!allowedTypes.has(file.type)) {
       setPhotoError("Yalnızca JPG, PNG veya WebP görsel yükleyebilirsin. SVG ve diğer dosya türleri kabul edilmez.");
@@ -152,7 +208,7 @@ export default function App() {
       const preview = new Image();
       preview.onload = () => {
         if (preview.width * preview.height > 40_000_000) { setPhotoError("Görsel 40 megapiksel sınırını aşıyor."); return; }
-        setPhoto(dataUrl);
+        setPhoto(dataUrl); setColorAudit(null);
       };
       preview.onerror = () => setPhotoError("Dosya geçerli bir görsel olarak çözümlenemedi.");
       preview.src = dataUrl;
@@ -204,7 +260,7 @@ export default function App() {
             <option value="full-figure">Tam ren geyiği görseli</option>
           </select>
           <label className="upload-box"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Kişisel fotoğraf yüklendi · değiştir" : "Kendi fotoğrafını yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
-          {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Hazır görsele dön</button>}
+          {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); setColorAudit(null); }}>Hazır görsele dön</button><button className="secondary" onClick={analyzePhotoColors}>Parça başına renk analizi</button>{colorAudit && <div className="template-status"><b>{colorAudit.valid ? "✓ Üç renk sınırı kontrol edildi" : "Kontrol gerekli"}</b><small>{colorAudit.pieces.length} parça analiz edildi</small>{colorAudit.pieces.slice(0, 12).map(piece => <span key={piece.pieceId}>{piece.pieceId}: {piece.palette.join(" · ")} ({piece.sourceColorCount} kaynak renk)</span>)}{colorAudit.issues.slice(0, 6).map((issue, index) => <small key={index}>{issue}</small>)}</div>}</>}
           <div className="template-status"><b>Şablon hazırlık durumu</b><span>✓ Dış siluet dosyası hazır</span><span>✓ İki görsel katmanı hazır</span><span>{figuralPartition?.validation.valid ? `✓ ${figuralPartition.pieces.filter(piece => piece.kind === "animal-motif").length} hayvan biçimli iç parça · ${figuralPartition.sharedEdges.internalEdgeCount} ortak kenar` : "◷ İç geometri kontrol gerektiriyor"}</span><span>◷ Lazer üretim ön kontrolü bekliyor</span></div>
         </> : <>
           <div className="section-heading"><span>02</span><h2>Parça ayarları</h2></div>
@@ -215,8 +271,8 @@ export default function App() {
           {photo && <button className="clear-photo" onClick={() => setPhoto(null)}>Fotoğrafı kaldır</button>}
         </>}
         <div className="section-heading"><span>05</span><h2>Görsel ölçeği ve açısı</h2></div>
-        <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => setArtScale(Number(e.target.value))}/>
-        <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => setArtRotation(Number(e.target.value))}/>
+        <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => { setArtScale(Number(e.target.value)); setColorAudit(null); }}/>
+        <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => { setArtRotation(Number(e.target.value)); setColorAudit(null); }}/>
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
         <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={exportPng}>PNG dışa aktar</button>{style === "figural" && <button className="secondary" disabled={!figuralPartition?.validation.valid || (figuralPartition?.sharedEdges.issues.length ?? 1) > 0} onClick={exportGeometrySnapshot}>Sürümlü geometri JSON</button>}<button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? { ...template, selectedOuterSilhouette: customSilhouette, innerPartition: figuralPartition } : null, artwork: { source: photo ? "user-uploaded-not-embedded" : artwork.src, scale: artScale, rotation: artRotation } }, null, 2), "application/json")}>JSON</button></div>
       </aside>
