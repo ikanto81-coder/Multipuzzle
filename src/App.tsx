@@ -136,14 +136,15 @@ export default function App() {
     setPhotoError(null);
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result !== "string") { setPhotoError("Görsel okunamadı. Başka bir dosya dene."); return; }
+      const dataUrl = reader.result;
+      if (typeof dataUrl !== "string") { setPhotoError("Görsel okunamadı. Başka bir dosya dene."); return; }
       const preview = new Image();
       preview.onload = () => {
         if (preview.width * preview.height > 40_000_000) { setPhotoError("Görsel 40 megapiksel sınırını aşıyor."); return; }
-        setPhoto(reader.result as string);
+        setPhoto(dataUrl);
       };
       preview.onerror = () => setPhotoError("Dosya geçerli bir görsel olarak çözümlenemedi.");
-      preview.src = reader.result;
+      preview.src = dataUrl;
     };
     reader.onerror = () => setPhotoError("Görsel okunurken hata oluştu.");
     reader.readAsDataURL(file);
