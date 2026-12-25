@@ -3,7 +3,7 @@ import type { CutEdge, CutPattern, CutPiece, EdgeUse } from "./cutGeometry";
 import { validateCutPattern } from "./cutGeometry";
 import { generateMazeTopology } from "./mazeTopology";
 
-export type IndependentStyle = "organic" | "maze" | "dendrite";
+export type IndependentStyle = "organic" | "maze" | "dendrite" | "handcrafted";
 type Poly = Point[];
 
 const clamp = (v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
@@ -45,6 +45,27 @@ function organicCells(count:number,width:number,height:number,seed:number):Poly[
     for(let j=0;j<points.length&&poly.length;j++){if(i===j)continue;const b=points[j],nx=b.x-a.x,ny=b.y-a.y,limit=(b.x*b.x+b.y*b.y-a.x*a.x-a.y*a.y)/2;poly=splitPolygon(poly,nx,ny,limit)[0];}
     return poly;
   }).filter(p=>p.length>=3);
+}
+
+function handcraftedCells(count:number,width:number,height:number,seed:number):Poly[]{
+  const random=rnd(seed ^ 0x6d2b79f5),cols=Math.ceil(Math.sqrt(count*width/height)),rows=Math.ceil(count/cols);
+  const points:Point[]=Array.from({length:count},(_,i)=>{
+    const col=i%cols,row=Math.floor(i/cols),cw=width/cols,ch=height/rows;
+    return {
+      x:clamp((col+.5)*cw+(random()-.5)*cw*.58,1,width-1),
+      y:clamp((row+.5)*ch+(random()-.5)*ch*.58,1,height-1)
+    };
+  });
+  return points.map((a,i)=>{
+    let poly=rectPoly(width,height);
+    for(let j=0;j<points.length&&poly.length;j++){
+      if(i===j)continue;
+      const b=points[j],nx=b.x-a.x,ny=b.y-a.y;
+      const limit=(b.x*b.x+b.y*b.y-a.x*a.x-a.y*a.y)/2;
+      poly=splitPolygon(poly,nx,ny,limit)[0];
+    }
+    return poly;
+  }).filter(poly=>poly.length>=3);
 }
 
 function mazeCells(count:number,width:number,height:number,seed:number):Poly[]{
@@ -106,6 +127,16 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
     if(edge.ownerPieceIds.length===1){edge.kind="outer";continue;}
     if(style==="maze"){edge.kind="grid";continue;}
     if(style==="dendrite"){edge.kind="handcrafted";continue;}
+    if(style==="handcrafted"){
+      edge.kind="handcrafted";
+      const dx=edge.b.x-edge.a.x,dy=edge.b.y-edge.a.y,length=Math.hypot(dx,dy);
+      const hash=Array.from(edge.id).reduce((value,char)=>Math.imul(value^char.charCodeAt(0),16777619)>>>0,seed>>>0);
+      const sign=hash%2===0?1:-1,amplitude=Math.min(length*.075,Math.min(width,height)*.014)*sign;
+      const nx=-dy/(length||1),ny=dx/(length||1);
+      edge.control1={x:q(edge.a.x+dx/3+nx*amplitude*.72),y:q(edge.a.y+dy/3+ny*amplitude*.72)};
+      edge.control2={x:q(edge.a.x+dx*2/3+nx*amplitude*1.12),y:q(edge.a.y+dy*2/3+ny*amplitude*1.12)};
+      continue;
+    }
     edge.kind="organic";
     const dx=edge.b.x-edge.a.x,dy=edge.b.y-edge.a.y,length=Math.hypot(dx,dy);
     const hash=Array.from(edge.id).reduce((value,char)=>Math.imul(value^char.charCodeAt(0),16777619)>>>0,seed>>>0);
@@ -120,7 +151,7 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
     const start=piece.edges[0].reversed?first.b:first.a;
     const commands=piece.edges.map(use=>{
       const edge=lookup.get(use.edgeId)!,finish=use.reversed?edge.a:edge.b;
-      if(edge.kind!=="organic"||!edge.control1||!edge.control2)return `L ${q(finish.x)} ${q(finish.y)}`;
+      if((edge.kind!=="organic"&&edge.kind!=="handcrafted")||!edge.control1||!edge.control2)return `L ${q(finish.x)} ${q(finish.y)}`;
       const c1=use.reversed?edge.control2:edge.control1,c2=use.reversed?edge.control1:edge.control2;
       return `C ${q(c1.x)} ${q(c1.y)} ${q(c2.x)} ${q(c2.y)} ${q(finish.x)} ${q(finish.y)}`;
     });
@@ -131,7 +162,7 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
 
 export function generateIndependentCutPattern(style:IndependentStyle,count=80,seed=17,width=1000,height=700):CutPattern{
   const safe=Math.max(4,Math.min(400,Math.round(count)));
-  const polygons=style==="organic"?organicCells(safe,width,height,seed):style==="maze"?mazeCells(safe,width,height,seed):dendriteCells(safe,width,height,seed);
+  const polygons=style==="organic"?organicCells(safe,width,height,seed):style==="maze"?mazeCells(safe,width,height,seed):style==="dendrite"?dendriteCells(safe,width,height,seed):handcraftedCells(safe,width,height,seed);
   const pattern = toCanonical(style,polygons,width,height,seed);
   if (style === "maze") pattern.mazeTopology = generateMazeTopology(Math.ceil(Math.sqrt(safe * width / height)), Math.ceil(safe / Math.ceil(Math.sqrt(safe * width / height))), seed);
   return pattern;
