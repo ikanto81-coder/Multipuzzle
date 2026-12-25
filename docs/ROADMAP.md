@@ -5,7 +5,7 @@
 - [x] Add React + TypeScript + Vite app shell.
 - [x] Add deterministic polygon partition prototype.
 - [x] Add image upload, style selection, preview, SVG/JSON export scaffold.
-- [x] Add automated geometry tests and CI (14 suites, 86 tests at the last verified checkpoint; count may change as tests grow).
+- [x] Add automated geometry tests and CI (15 suites, 94 tests at the last verified checkpoint; count may change as tests grow).
 
 ## Phase 1 — geometry correctness
 - [x] Store each shared boundary once and reference it from both adjacent pieces for the current polygon preview engines.
@@ -19,7 +19,7 @@
 - [x] Maze: independent orthogonal room partition and connected passage topology (preview scope; passage overlay is not a cut line).
 - [x] Dendrite: recursive branching polygon partition (preview scope).
 - [x] Handcrafted: independent jittered-cell field with controlled irregularity and curved shared seams (preview scope; not yet a curated library of hand-authored patterns).
-- [ ] Figural/Whimsy: fixed outer silhouette with a validated complete inner partition.
+- [x] Figural/Whimsy: deterministic reindeer outer silhouette with six animal-shaped motif pieces and Voronoi remainder fill; preview validation only, not manufacturing-certified.
 
 ## Phase 3 — fixed animal template library
 - [x] Define the three-layer template concept: outer silhouette, inner geometry and artwork.
@@ -33,7 +33,7 @@
 - [x] Add composition validation for complete coverage, gaps, overlaps and out-of-board pieces.
 - [x] Create the first reindeer outer-silhouette SVG and two dimension-matched artwork options (thematic landscape and full-figure illustration).
 - [x] Add the first fixed-template catalog entry and Figural UI preview selector.
-- [ ] Replace the temporary clipped Voronoi preview with real, closed animal-shaped inner-piece geometry for the North American wildlife theme.
+- [x] Replace the temporary clipped Voronoi preview with six closed stylized animal-shaped inner pieces for the North American wildlife theme, plus deterministic filler geometry.
 - [ ] Validate the complete reindeer bundle for closed contours, coverage, overlaps, shared edges and artwork alignment.
 - [ ] Validate closed contours, coverage, overlaps, shared edges and artwork alignment.
 - [ ] Curate and license-audit the V1 silhouette and artwork assets.
@@ -43,7 +43,7 @@
 - [ ] Browse fixed templates by style (Handcrafted, Voronoi, Maze, Figural) and motif/category.
 - [ ] Let users combine multiple prepared templates into one puzzle composition.
 - [x] Select a compatible artwork option or upload a personal photo; scale and rotation controls are available.
-- [x] Preview artwork clipped to the selected outer silhouette and partitioned by preview geometry; true animal-piece geometry remains outstanding.
+- [x] Preview artwork clipped to the selected outer silhouette and partitioned by the animal-motif/filler geometry.
 - [x] Export PNG, editable SVG and template/geometry JSON.
 - [ ] Profile performance for larger piece counts.
 
@@ -67,4 +67,4 @@
 - Artwork scale and rotation are independent from the outer silhouette and inner cut geometry.
 - The figure-library SVG intake uses a strict passive-element allowlist and records source/license metadata. The catalog admin is still a local prototype; server-side authorization and persistent uploads are not implemented.
 - CI audits production dependencies and reports all advisories. The last audit found no high/critical production dependency issues, but three critical and three moderate development-tool advisories remain in the current dependency tree and require a planned major test-toolchain upgrade.
-- Handcrafted, Organic, Maze and Dendrite are preview engines, not manufacturing-certified cut styles. Exact concave/curved polygon union validation, real animal-shaped Figural pieces, a populated licensed animal catalog, multi-template editor, and machine-specific kerf verification remain release blockers.
+- Handcrafted, Organic, Maze, Dendrite and Figural are preview engines, not manufacturing-certified cut styles. The reindeer generator now produces six stylized animal-shaped motifs plus Voronoi filler and audits coverage, motif overlap, connectivity and reciprocal shared edges. A persisted static bundle, complete artwork-alignment checks, populated licensed animal catalog, multi-template editor, exact manufacturing geometry and machine-specific kerf/bridge/color validation remain release blockers.
