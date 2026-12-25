@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import { generateCutPattern, generateVoronoiCutPattern, validateCutPattern, type CutStyle } from "./cutGeometry";
 import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
-import { validateManufacturingPreflight } from "./manufacturingPreflight";
+import { validateManufacturingPreflight, validatePiecePaintColorBudget } from "./manufacturingPreflight";
 import { generateReindeerWildlifePartition } from "./northAmericanWildlife";
 import type { MultiPolygon } from "./figuralGeometry";
 
@@ -71,6 +71,16 @@ function runGeometryChecks(seed: number): Result[] {
     passed: wildlife.validation.valid,
     details: `${wildlife.pieces.filter(piece => piece.kind === "animal-motif").length} animal motifs · ${wildlife.pieces.filter(piece => piece.kind === "filler").length} filler pieces · ${wildlife.sharedEdges.internalEdgeCount} shared internal edges · ${wildlife.sharedEdges.boundaryEdgeCount} silhouette edges`,
     caveat: "Deterministic preview geometry only. Static bundle persistence, kerf/bridge limits, paint-color budget and machine calibration are separate release gates."
+  });
+
+  const threeColorPass = validatePiecePaintColorBudget({ sample: ["#ffffff", "#222222", "#cc6633"] });
+  const fourColorReject = validatePiecePaintColorBudget({ sample: ["#ffffff", "#222222", "#cc6633", "#00aa88"] });
+  results.push({
+    name: "Laser · 3-color piece budget",
+    family: "Merged-piece paint color count",
+    passed: threeColorPass.valid && !fourColorReject.valid,
+    details: "3 distinct colors accepted · 4 distinct colors rejected",
+    caveat: "The current check validates assigned color metadata; automatic artwork color segmentation is not yet implemented."
   });
 
   const samplePiece: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
