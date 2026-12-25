@@ -14,7 +14,7 @@ const previewBundle: TemplateBundle = {
   ],
   validation: {
     outerContour: true, innerContours: false, completeCoverage: false, noGaps: false,
-    noOverlaps: false, sharedEdges: false, artworkAlignment: true, manufacturingPreflight: false, licensesApproved: true
+    noOverlaps: false, sharedEdges: false, artworkAlignment: true, manufacturingPreflight: false, paintColorBudget: false, licensesApproved: true
   },
   status: "preview-only"
 };
@@ -31,7 +31,7 @@ describe("fixed template bundle contract", () => {
       inner: { ...previewBundle.inner, status: "validated" },
       validation: {
         outerContour: true, innerContours: true, completeCoverage: true, noGaps: true,
-        noOverlaps: true, sharedEdges: true, artworkAlignment: true, manufacturingPreflight: true, licensesApproved: true
+        noOverlaps: true, sharedEdges: true, artworkAlignment: true, manufacturingPreflight: true, paintColorBudget: true, licensesApproved: true
       },
       status: "validated"
     };
