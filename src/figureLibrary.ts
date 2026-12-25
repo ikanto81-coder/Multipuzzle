@@ -79,6 +79,8 @@ export function inspectSvgMarkup(svg: string): SvgInspection {
   }
   if (tag === "polygon" && !/\\bpoints\\s*=\\s*(["']).+?\\1/i.test(attrs)) issues.push("SVG polygon is missing points.");
  }
+ const namespaceValid = (root?.[1].includes('xmlns="http://www.w3.org/2000/svg"') ?? false) || (root?.[1].includes("xmlns='http://www.w3.org/2000/svg'") ?? false);
+ if (!namespaceValid) issues.push("SVG namespace is missing or invalid.");
  const viewBox = root?.[1].match(/\\bviewBox\\s*=\\s*(["'])(.*?)\\1/i)?.[2] ?? "";
  const dimensions = viewBox.trim().split(/[ ,]+/).map(Number);
  if (dimensions.length !== 4 || !dimensions.every(Number.isFinite) || dimensions[2] <= 0 || dimensions[3] <= 0) {
