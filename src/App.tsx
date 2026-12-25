@@ -8,6 +8,9 @@ import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
 import SilhouetteImporter from "./SilhouetteImporter";
 import type { ExtractedSilhouette } from "./silhouetteExtraction";
+import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
+import { REINDEER_SILHOUETTE_PATH, REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
+import { multiPolygonToSvgPath, svgPathToMultiPolygon } from "./figuralGeometry";
 import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
@@ -19,7 +22,7 @@ const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
   { id: "figural", name: "Figural / Whimsy", detail: "Hazır hayvan şablonları" }
 ];
 
-const reindeerPath = "M250 275 C218 266 191 245 181 218 C166 178 186 140 222 128 C248 119 276 127 294 147 C311 128 320 102 314 72 C342 91 354 119 346 148 C369 126 392 107 421 101 C410 133 390 158 365 176 C402 176 428 197 431 225 C435 258 411 284 377 293 L348 300 C372 321 395 345 412 370 C470 338 545 325 625 339 C693 351 742 382 773 423 C798 457 800 495 781 519 L759 548 L751 650 L714 650 L704 544 L645 541 L631 650 L594 650 L595 530 C535 543 474 539 419 519 L395 650 L358 650 L368 500 C330 478 300 442 287 398 C277 365 277 328 290 299 C275 292 261 284 250 275 Z M314 296 C330 315 350 333 375 346 C394 356 412 361 432 362 L421 403 C397 411 370 411 345 402 C324 394 307 381 294 364 Z M286 650 L249 650 L249 554 L220 529 L241 499 L285 525 L286 650 Z";
+
 
 export default function App() {
   const [showFigureAdmin, setShowFigureAdmin] = useState(false);
@@ -32,7 +35,7 @@ export default function App() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [customSilhouette, setCustomSilhouette] = useState<ExtractedSilhouette | null>(null);
-  const activeOuterPath = customSilhouette?.path ?? reindeerPath;
+  const activeOuterPath = customSilhouette?.path ?? REINDEER_SILHOUETTE_PATH;
   const [showLines, setShowLines] = useState(true);
   const [artScale, setArtScale] = useState(100);
   const [artRotation, setArtRotation] = useState(0);
@@ -43,6 +46,15 @@ export default function App() {
   const geometry = useMemo(() => generatePuzzle(style === "figural" ? "voronoi" : style, count, seed), [style, count, seed]);
   const validation = useMemo(() => validateGeometry(geometry), [geometry]);
   const cutPattern = useMemo(() => generateStyleCutPattern(cutStyle, count, seed, 1000, 700), [cutStyle, count, seed]);
+  const figuralPartition = useMemo(() => {
+    if (style !== "figural") return null;
+    const outer = customSilhouette ? svgPathToMultiPolygon(customSilhouette.path) : REINDEER_SILHOUETTE_GEOMETRY;
+    return generateNorthAmericanWildlifePartition(outer, count, seed, 1000, 700);
+  }, [style, customSilhouette, count, seed]);
+  const figuralPaths = useMemo(
+    () => figuralPartition?.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)) ?? [],
+    [figuralPartition]
+  );
   const cutValidation = useMemo(() => validateStyleCutPattern(cutPattern), [cutPattern]);
   const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
   const mazeTopology = cutPattern.mazeTopology;
@@ -62,8 +74,9 @@ export default function App() {
     const artworkMarkup = image
       ? `<g transform="translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)"><image href="${image}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"${clipAttribute}/></g>`
       : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
-    const paths = useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces;
-    const pieceLines = paths.map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
+    const pieceLines = style === "figural"
+      ? figuralPaths.map(path => `<path d="${path}" fill="none" stroke="#34433d" stroke-width="2" fill-rule="evenodd"/>`).join("")
+      : (useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
     const mazeOverlay = useSharedEdgeEngine && cutStyle === "maze"
       ? `<g fill="none" stroke="#b36b3d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${mazePassagePaths.map(path => `<path d="${path}"/>`).join("")}</g>`
       : "";
@@ -181,22 +194,22 @@ export default function App() {
         <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => setArtScale(Number(e.target.value))}/>
         <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => setArtRotation(Number(e.target.value))}/>
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
-        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={exportPng}>PNG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? { ...template, selectedOuterSilhouette: customSilhouette } : null, artwork: { source: photo ? "user-uploaded-not-embedded" : artwork.src, scale: artScale, rotation: artRotation } }, null, 2), "application/json")}>JSON</button></div>
+        <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={exportPng}>PNG dışa aktar</button><button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? { ...template, selectedOuterSilhouette: customSilhouette, innerPartition: figuralPartition } : null, artwork: { source: photo ? "user-uploaded-not-embedded" : artwork.src, scale: artScale, rotation: artRotation } }, null, 2), "application/json")}>JSON</button></div>
       </aside>
 
       <section className="preview-panel">
-        <div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{style === "figural" ? `${template.name} · ${artwork.label}` : `${styles.find(s => s.id === style)?.name} puzzle`}</h2></div><span className={(useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "status ok" : "status error"}>{style === "figural" ? "ŞABLON ÖNİZLEMESİ" : (useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ"}</span></div>
+        <div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{style === "figural" ? `${template.name} · ${artwork.label}` : `${styles.find(s => s.id === style)?.name} puzzle`}</h2></div><span className={(useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "status ok" : "status error"}>{style === "figural" ? (figuralPartition?.validation.valid ? "FİGURAL GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ") : (useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ"}</span></div>
         <div className={style === "figural" ? "canvas-wrap figural-canvas" : "canvas-wrap"}>
           {style === "figural" ? <svg viewBox="0 0 1000 700" role="img" aria-label="Ren geyiği dış siluetli puzzle şablonu">
             <defs><clipPath id="reindeer-outer"><path d={activeOuterPath} fillRule="evenodd"/></clipPath></defs>
             <g transform={`translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)`}><image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/></g>
-            {showLines && <g clipPath="url(#reindeer-outer)">{geometry.pieces.map(piece => <path key={piece.id} d={piece.path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88"/>)}</g>}
+            {showLines && <g clipPath="url(#reindeer-outer)">{figuralPaths.map((path, index) => <path key={index} d={path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88" fillRule="evenodd"/>)}</g>}
             <path d={activeOuterPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round" fillRule="evenodd"/>
           </svg> : <svg viewBox="0 0 1000 700" role="img" aria-label="Generated puzzle preview"><defs>{geometry.pieces.map(p => <clipPath id={`clip-${p.id}`} key={p.id}><path d={p.path}/></clipPath>)}</defs>{photo ? <g transform={`translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)`}><image href={photo} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"/></g> : <rect width="1000" height="700" fill="#e8e2d7"/>}{(useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => <path key={piece.id} d={piece.path} fill="none" stroke={showLines ? "#3d4850" : "transparent"} strokeWidth="1.8"/>)}{showLines && useSharedEdgeEngine && cutStyle === "maze" && <g fill="none" stroke="#b36b3d" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity=".95">{mazePassagePaths.map((path, index) => <path key={index} d={path}/>)}</g>}</svg>}
           {style !== "figural" && !photo && <div className="canvas-hint">Fotoğraf yüklediğinde burada puzzle önizlemesini göreceksin.</div>}
         </div>
-        <div className="preview-meta"><span><b>{useSharedEdgeEngine ? cutPattern.pieces.length : geometry.pieces.length}</b> önizleme parçası</span><span><b>{useSharedEdgeEngine ? cutPattern.edges.length : (validation.coverage * 100).toFixed(2) + "%"}</b> {useSharedEdgeEngine ? "paylaşılan kenar" : "alan kapsamı"}</span><span><b>{seed}</b> seed</span></div>
-        {style === "figural" ? <p className="validation-note">Bu aşama görsel yerleşim prototipidir. İç hücreler henüz hayvan biçimli kesim parçaları değildir; dış siluet içinde boşluksuz ve üretime uygun geometri doğrulaması sonraki adımdır.</p> : activeValidation.issues.length > 0 && <p className="validation-note">{activeValidation.issues.join(" ")}</p>}
+        <div className="preview-meta"><span><b>{style === "figural" ? figuralPartition?.pieces.length ?? 0 : useSharedEdgeEngine ? cutPattern.pieces.length : geometry.pieces.length}</b> önizleme parçası</span><span><b>{useSharedEdgeEngine ? cutPattern.edges.length : (validation.coverage * 100).toFixed(2) + "%"}</b> {useSharedEdgeEngine ? "paylaşılan kenar" : "alan kapsamı"}</span><span><b>{seed}</b> seed</span></div>
+        {style === "figural" ? <p className="validation-note">{figuralPartition?.validation.valid ? `${figuralPartition.pieces.filter(piece => piece.kind === "animal-motif").length} hayvan biçimli parça ve ${figuralPartition.pieces.filter(piece => piece.kind === "filler").length} tamamlayıcı parça üretildi. Alan kapsamı ve motif çakışma kontrolü geçti; makineye uygunluk ayrıca doğrulanmalıdır.` : figuralPartition?.validation.issues.join(" ") ?? "Figural geometri hazırlanıyor."}</p> : activeValidation.issues.length > 0 && <p className="validation-note">{activeValidation.issues.join(" ")}</p>}
         {useSharedEdgeEngine && <p className="validation-note">Ortak kenar topolojisi doğrulanır; fiziksel kesim toleransları ve gerçek eğri alanı doğrulaması henüz yapılmamıştır.</p>}{useSharedEdgeEngine && cutStyle === "maze" && <p className="validation-note">Maze koridorları ayrı bir görsel/topolojik katmandır; turuncu bağlantılar kesim çizgisi değildir. Puzzle parça sınırları gri çizgilerle gösterilir.</p>}
       </section>
     </section>
