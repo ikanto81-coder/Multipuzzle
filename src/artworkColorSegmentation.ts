@@ -87,13 +87,12 @@ export function segmentArtworkByPiece(
     for (let index = 0; index < pixelCount; index++) {
       if (!item.mask[index]) continue;
       const offset = index * 4;
-      const alpha = Number(image.data[offset + 3]);
-      if (!Number.isFinite(alpha) || alpha < alphaThreshold) continue;
-      const r = Number(image.data[offset]), g = Number(image.data[offset + 1]), b = Number(image.data[offset + 2]);
-      if (![r, g, b].every(value => Number.isInteger(value) && value >= 0 && value <= 255)) {
+      const r = Number(image.data[offset]), g = Number(image.data[offset + 1]), b = Number(image.data[offset + 2]), alpha = Number(image.data[offset + 3]);
+      if (![r, g, b, alpha].every(value => Number.isInteger(value) && value >= 0 && value <= 255)) {
         issues.push(`Piece ${item.pieceId} contains invalid pixel data.`);
         break;
       }
+      if (alpha < alphaThreshold) continue;
       const key = `${r},${g},${b}`;
       const existing = counts.get(key);
       if (existing) existing.count++;
@@ -122,6 +121,7 @@ export function segmentArtworkByPiece(
       .map(color => ({ ...color, hex: hex(...color.rgb) }))
       .sort((a, b) => a.hex.localeCompare(b.hex));
     const pixelIndices = Array<number>(pixelCount).fill(-1);
+    const assignedCounts = Array<number>(palette.length).fill(0);
     for (let index = 0; index < pixelCount; index++) {
       if (!item.mask[index]) continue;
       const offset = index * 4;
@@ -135,11 +135,12 @@ export function segmentArtworkByPiece(
         if (distance < nearestDistance) { nearestDistance = distance; nearest = paletteIndex; }
       }
       pixelIndices[index] = nearest;
+      assignedCounts[nearest]++;
     }
     pieces.push({
       pieceId: item.pieceId,
       sourceColorCount: sourceColors.length,
-      palette: palette.map(color => ({ ...color, pixelCount: color.pixelCount })),
+      palette: palette.map((color, index) => ({ ...color, pixelCount: assignedCounts[index] })),
       pixelIndices
     });
   }
