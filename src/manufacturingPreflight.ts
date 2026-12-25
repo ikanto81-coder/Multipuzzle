@@ -1,5 +1,45 @@
 import { multiPolygonArea, type MultiPolygon } from "./figuralGeometry";
 
+type Point2D = [number, number];
+
+function convexHull(points: Point2D[]): Point2D[] {
+  const sorted = [...new Map(points.map(point => [`${point[0]},${point[1]}`, point])).values()]
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (sorted.length <= 2) return sorted;
+  const cross = (o: Point2D, a: Point2D, b: Point2D) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: Point2D[] = [];
+  for (const point of sorted) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0) lower.pop();
+    lower.push(point);
+  }
+  const upper: Point2D[] = [];
+  for (const point of [...sorted].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0) upper.pop();
+    upper.push(point);
+  }
+  lower.pop(); upper.pop();
+  return [...lower, ...upper];
+}
+
+/** Minimum caliper width catches narrow diagonal pieces that an axis-aligned box misses. */
+function minimumPolygonWidth(polygon: MultiPolygon[number]): number {
+  const outer = polygon[0];
+  if (!outer || outer.length < 4) return 0;
+  const hull = convexHull(outer.slice(0, -1));
+  if (hull.length < 3) return 0;
+  let minimum = Infinity;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i], b = hull[(i + 1) % hull.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+    if (length <= 1e-9) continue;
+    const nx = -dy / length, ny = dx / length;
+    const projections = hull.map(point => point[0] * nx + point[1] * ny);
+    minimum = Math.min(minimum, Math.max(...projections) - Math.min(...projections));
+  }
+  return Number.isFinite(minimum) ? minimum : 0;
+}
+
 export type ManufacturingProfile = {
   units: "mm";
   kerfMm: number;
@@ -25,10 +65,10 @@ export function validateManufacturingPreflight(
   profile: ManufacturingProfile
 ): ManufacturingPreflight {
   const issues: string[] = [];
-  if (!(profile.kerfMm > 0)) issues.push("Kerf must be greater than zero.");
-  if (!(profile.minimumPieceAreaMm2 > 0)) issues.push("Minimum piece area must be greater than zero.");
-  if (!(profile.minimumPieceWidthMm > 0)) issues.push("Minimum piece width must be greater than zero.");
-  if (!(profile.minimumFeatureMm > 0)) issues.push("Minimum feature size must be greater than zero.");
+  if (!Number.isFinite(profile.kerfMm) || !(profile.kerfMm > 0)) issues.push("Kerf must be a finite value greater than zero.");
+  if (!Number.isFinite(profile.minimumPieceAreaMm2) || !(profile.minimumPieceAreaMm2 > 0)) issues.push("Minimum piece area must be a finite value greater than zero.");
+  if (!Number.isFinite(profile.minimumPieceWidthMm) || !(profile.minimumPieceWidthMm > 0)) issues.push("Minimum piece width must be a finite value greater than zero.");
+  if (!Number.isFinite(profile.minimumFeatureMm) || !(profile.minimumFeatureMm > 0)) issues.push("Minimum feature size must be a finite value greater than zero.");
 
   let totalAreaMm2 = 0;
   pieces.forEach((piece, index) => {
@@ -41,7 +81,7 @@ export function validateManufacturingPreflight(
     if (area < profile.minimumPieceAreaMm2) {
       issues.push(`Piece ${index + 1} is below the minimum area (${area.toFixed(2)} mm²).`);
     }
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let minimumWidth = Infinity;
     for (const polygon of piece) for (const ring of polygon) {
       if (ring.length < 4 || ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) {
         issues.push(`Piece ${index + 1} contains an open contour.`);
@@ -52,15 +92,15 @@ export function validateManufacturingPreflight(
           issues.push(`Piece ${index + 1} contains a non-finite coordinate.`);
           continue;
         }
-        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+
         const length = Math.hypot(nx - x, ny - y);
         if (length > 1e-7 && length < profile.minimumFeatureMm) {
           issues.push(`Piece ${index + 1} has a contour segment below the minimum feature size (${length.toFixed(3)} mm).`);
         }
       }
+      minimumWidth = Math.min(minimumWidth, minimumPolygonWidth(polygon));
     }
-    const width = Math.min(maxX - minX, maxY - minY);
+    const width = minimumWidth;
     const requiredWidth = Math.max(profile.minimumPieceWidthMm, profile.minimumFeatureMm + 2 * profile.kerfMm);
     if (Number.isFinite(width) && width < requiredWidth) {
       issues.push(`Piece ${index + 1} is too narrow for the selected kerf and feature limits (${width.toFixed(2)} mm; need ${requiredWidth.toFixed(2)} mm).`);
