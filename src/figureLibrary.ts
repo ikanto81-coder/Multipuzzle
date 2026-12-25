@@ -61,7 +61,7 @@ export function inspectSvgMarkup(svg: string): SvgInspection {
  const issues: string[] = [];
  const root = svg.match(/<svg\\b([^>]*)>/i);
  if (!root) issues.push("SVG root element is missing.");
- const forbidden = /<!DOCTYPE|<!ENTITY|<script\\b|<foreignObject\\b|<image\\b|<use\\b|<animate\\b|<set\\b|<style\\b|<filter\\b|<iframe\\b|javascript:|data:|https?:\\/\\/|url\\s*\\(|\\son[a-z]+\\s*=/i;
+ const forbidden = /<!DOCTYPE|<!ENTITY|<script\\b|<foreignObject\\b|<image\\b|<use\\b|<animate\\b|<set\\b|<style\\b|<filter\\b|<iframe\\b|javascript:|data:|url\\s*\\(|\\son[a-z]+\\s*=/i;
  if (forbidden.test(svg)) issues.push("SVG contains active content, external references or unsafe attributes.");
  const allowedTags = new Set(["svg", "g", "path", "rect", "circle", "ellipse", "polygon"]);
  const tags = [...svg.matchAll(/<\\/?([a-z][\\w:-]*)\\b/gi)].map(match => match[1].toLowerCase());
