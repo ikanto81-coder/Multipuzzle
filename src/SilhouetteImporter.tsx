@@ -46,6 +46,10 @@ export default function SilhouetteImporter({ onUse }: Props) {
     const image = new Image();
     image.onload = () => {
       URL.revokeObjectURL(objectUrl);
+      if (image.width * image.height > 40_000_000) {
+        setResult(null); setApproved(false); setError("Görsel 40 megapiksel sınırını aşıyor.");
+        return;
+      }
       const canvas = document.createElement("canvas");
       canvas.width = 1000;
       canvas.height = 700;
