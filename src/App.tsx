@@ -23,7 +23,7 @@ export default function App() {
   const [showFigureAdmin, setShowFigureAdmin] = useState(false);
   const [view, setView] = useState<"dashboard" | "studio" | "tests">("dashboard");
   const [style, setStyle] = useState<PuzzleStyle>("organic");
-  const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(false);
+  const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(true);
   const [cutStyle, setCutStyle] = useState<CutStyle>("classic");
   const [count, setCount] = useState(80);
   const [seed, setSeed] = useState(17);
@@ -78,7 +78,7 @@ export default function App() {
     <section className="workspace">
       <aside className="controls">
         <div className="section-heading"><span>01</span><h2>Kesim stili</h2></div>
-        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); if (item.id === "maze") { setCutStyle("maze"); setUseSharedEdgeEngine(true); } else setUseSharedEdgeEngine(false); }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
+        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); if (item.id === "figural") { setUseSharedEdgeEngine(false); } else { setCutStyle(item.id as CutStyle); setUseSharedEdgeEngine(true); } }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
         {style !== "figural" && <div className="engine-switch">
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
