@@ -36,6 +36,7 @@ export type SharedEdgeAudit = {
 };
 
 export type WildlifePartition = {
+  outer: MultiPolygon;
   pieces: WildlifePiece[];
   validation: PartitionValidation;
   sharedEdges: SharedEdgeAudit;
@@ -159,7 +160,7 @@ export function generateNorthAmericanWildlifePartition(
   issues.push(...sharedEdges.issues);
   const validation = { valid: issues.length === 0, outerArea, piecesArea, unionArea: motifUnionArea + fillerArea,
     gapArea, overlapArea, outsideArea, issues };
-  return { pieces, validation, sharedEdges };
+  return { outer, pieces, validation, sharedEdges };
 }
 
 export function generateReindeerWildlifePartition(count = 80, seed = 17): WildlifePartition {
