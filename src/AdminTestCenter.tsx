@@ -24,20 +24,20 @@ function runGeometryChecks(seed: number): Result[] {
     });
   }
 
-  const independentStyles: IndependentStyle[] = ["organic", "maze", "dendrite"];
+  const independentStyles: IndependentStyle[] = ["organic", "maze", "dendrite", "handcrafted"];
   for (const style of independentStyles) {
     const pattern = generateIndependentCutPattern(style, 48, seed);
     const validation = validateIndependentCutPattern(pattern);
     results.push({
       name: style[0].toUpperCase() + style.slice(1) + " · independent engine",
-      family: style === "organic" ? "Centroidal organic cell relaxation" : style === "maze" ? "Orthogonal maze-room partition" : "Recursive branching partition",
+      family: style === "organic" ? "Centroidal organic cell relaxation" : style === "maze" ? "Orthogonal maze-room partition" : style === "dendrite" ? "Recursive branching partition" : "Controlled irregular Voronoi seed field with curved seams",
       passed: validation.valid,
       details: validation.valid ? `${validation.pieceCount} parça · ${validation.edgeCount} ortak kenar · %${(validation.coverage * 100).toFixed(3)} kapsam · ${validation.overlapArea.toFixed(5)} çakışma alanı` : validation.issues.join(" "),
       caveat: "Önizleme motorlarının doğrulaması; dışbükey parça poligonlarında kapsam, çakışma, sınır ve kenar sahipliğini denetler. Kerf veya makine toleransını doğrulamaz."
     });
   }
 
-  const cutStyles: CutStyle[] = ["grid", "angular", "classic", "handcrafted"];
+  const cutStyles: CutStyle[] = ["grid", "angular", "classic"];
   for (const style of cutStyles) {
     const pattern = generateCutPattern(style, 6, 8, 1000, 700, seed);
     const validation = validateCutPattern(pattern);
