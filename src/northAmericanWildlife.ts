@@ -28,10 +28,72 @@ function splitConnectedComponents(geometry: MultiPolygon): MultiPolygon[] {
 }
 
 export type WildlifePiece = { id: string; label?: string; geometry: MultiPolygon; kind: "animal-motif" | "filler" };
+export type SharedEdgeAudit = {
+  edgeCount: number;
+  internalEdgeCount: number;
+  boundaryEdgeCount: number;
+  issues: string[];
+};
+
 export type WildlifePartition = {
   pieces: WildlifePiece[];
   validation: PartitionValidation;
+  sharedEdges: SharedEdgeAudit;
 };
+
+function auditSharedEdges(outer: MultiPolygon, pieces: WildlifePiece[]): SharedEdgeAudit {
+  type Segment = { a: Point; b: Point; owners: string[] };
+  const q = (value: number) => Number(value.toFixed(3));
+  const keyPoint = (point: Point) => `${q(point[0])},${q(point[1])}`;
+  const edgeKey = (a: Point, b: Point) => {
+    const first = keyPoint(a), second = keyPoint(b);
+    return first < second ? `${first}|${second}` : `${second}|${first}`;
+  };
+  const vertices = pieces.flatMap(piece => piece.geometry.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1))));
+  const map = new Map<string, Segment>();
+  for (const piece of pieces) for (const polygon of piece.geometry) for (const ring of polygon) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const a = ring[i], b = ring[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], length2 = dx * dx + dy * dy;
+      if (length2 < 1e-10) continue;
+      const splits = vertices.map(point => {
+        const t = ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length2;
+        const distance = Math.abs((point[0] - a[0]) * dy - (point[1] - a[1]) * dx);
+        return { point, t, distance };
+      }).filter(item => item.t > 1e-7 && item.t < 1 - 1e-7 && item.distance < 1e-3)
+        .sort((left, right) => left.t - right.t);
+      const chain: Point[] = [a, ...splits.map(item => item.point), b];
+      for (let j = 0; j < chain.length - 1; j++) {
+        const from = chain[j], to = chain[j + 1], key = edgeKey(from, to);
+        const existing = map.get(key);
+        if (existing) {
+          if (!existing.owners.includes(piece.id)) existing.owners.push(piece.id);
+        } else map.set(key, { a: from, b: to, owners: [piece.id] });
+      }
+    }
+  }
+  const outerSegments: Array<[Point, Point]> = [];
+  for (const polygon of outer) for (const ring of polygon) {
+    for (let i = 0; i < ring.length - 1; i++) outerSegments.push([ring[i], ring[i + 1]]);
+  }
+  const liesOnOuter = (point: Point) => outerSegments.some(([a, b]) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+    if (length < 1e-9) return false;
+    const cross = Math.abs((point[0] - a[0]) * dy - (point[1] - a[1]) * dx) / length;
+    const dot = (point[0] - a[0]) * dx + (point[1] - a[1]) * dy;
+    return cross <= 0.02 && dot >= -0.02 && dot <= length * length + 0.02;
+  });
+  const issues: string[] = [];
+  let internalEdgeCount = 0, boundaryEdgeCount = 0;
+  for (const edge of map.values()) {
+    if (edge.owners.length === 2) internalEdgeCount++;
+    else if (edge.owners.length === 1) {
+      const midpoint: Point = [(edge.a[0] + edge.b[0]) / 2, (edge.a[1] + edge.b[1]) / 2];
+      if (liesOnOuter(midpoint)) boundaryEdgeCount++;
+      else issues.push(`Unshared internal cut edge between ${keyPoint(edge.a)} and ${keyPoint(edge.b)}.`);
+    } else issues.push(`Cut edge has ${edge.owners.length} owners; expected one outer or two internal owners.`);
+  }
+  return { edgeCount: map.size, internalEdgeCount, boundaryEdgeCount, issues };
+}
 
 /**
  * Creates recognizable North American animal-shaped pieces, then fills the
@@ -87,9 +149,11 @@ export function generateNorthAmericanWildlifePartition(
   if (gapArea / Math.max(outerArea, 1) > 0.001) issues.push("Generated pieces leave uncovered gaps inside the outer silhouette.");
   if (overlapArea / Math.max(outerArea, 1) > 0.001) issues.push("Animal motif pieces overlap each other.");
   if (pieces.some(piece => piece.geometry.length !== 1)) issues.push("One or more generated pieces contain disconnected components.");
+  const sharedEdges = auditSharedEdges(outer, pieces);
+  issues.push(...sharedEdges.issues);
   const validation = { valid: issues.length === 0, outerArea, piecesArea, unionArea: motifUnionArea + fillerArea,
     gapArea, overlapArea, outsideArea, issues };
-  return { pieces, validation };
+  return { pieces, validation, sharedEdges };
 }
 
 export function generateReindeerWildlifePartition(count = 80, seed = 17): WildlifePartition {
