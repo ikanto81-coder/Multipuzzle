@@ -231,22 +231,22 @@ export default function App() {
         {style !== "figural" && <div className="engine-switch">
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
-          <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); }}>
+          <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); setColorAudit(null); }}>
             <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Hücresel organik</option><option value="maze">Maze · Koridor labirenti</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
           </select>
-          <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => setUseSharedEdgeEngine(!useSharedEdgeEngine)}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
+          <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => { setUseSharedEdgeEngine(!useSharedEdgeEngine); setColorAudit(null); }}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
           <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini tekil ve komşularca paylaşılan organik eğrilere dönüştürür.</small>
         </div>}
 
         {style === "figural" ? <>
           <div className="section-heading"><span>02</span><h2>Dış siluet şablonu</h2></div>
           <label className="field-label">Hazır hayvan silueti</label>
-          <select value={selectedTemplateId} onChange={e => setSelectedTemplateId(e.target.value)}>
+          <select value={selectedTemplateId} onChange={e => { setSelectedTemplateId(e.target.value); setColorAudit(null); }}>
             {fixedTemplates.map(item => <option key={item.id} value={item.id}>{item.name} · {animalCategories.find(c => c.id === item.outerCategory)?.label}</option>)}
           </select>
           <div className="template-info"><strong>{customSilhouette ? "Yüklenen özel dış kontur" : `${template.name} dış konturu`}</strong><small>Bağımsız dış siluet katmanı · 1000 × 700</small></div>
-          <SilhouetteImporter onUse={setCustomSilhouette}/>
-          {customSilhouette && <button className="clear-photo" onClick={() => setCustomSilhouette(null)}>Hazır ren geyiği siluetine dön</button>}
+          <SilhouetteImporter onUse={value => { setCustomSilhouette(value); setColorAudit(null); }}/>
+          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); setColorAudit(null); }}>Hazır ren geyiği siluetine dön</button>}
 
           <div className="section-heading"><span>03</span><h2>İç parça teması</h2></div>
           <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu ilk örnek şablonun sabit iç tema kategorisi. Farklı kategori kombinasyonları, kendi geometrileri hazırlanıp doğrulandıkça kataloğa eklenecek.</small></div>
@@ -255,7 +255,7 @@ export default function App() {
 
           <div className="section-heading"><span>04</span><h2>Görsel katmanı</h2></div>
           <label className="field-label">Hazır görsel seçeneği</label>
-          <select value={artworkMode} onChange={e => setArtworkMode(e.target.value as ArtworkMode)}>
+          <select value={artworkMode} onChange={e => { setArtworkMode(e.target.value as ArtworkMode); setColorAudit(null); }}>
             <option value="thematic-fill">Dağ ve orman manzarası</option>
             <option value="full-figure">Tam ren geyiği görseli</option>
           </select>
@@ -264,7 +264,7 @@ export default function App() {
           <div className="template-status"><b>Şablon hazırlık durumu</b><span>✓ Dış siluet dosyası hazır</span><span>✓ İki görsel katmanı hazır</span><span>{figuralPartition?.validation.valid ? `✓ ${figuralPartition.pieces.filter(piece => piece.kind === "animal-motif").length} hayvan biçimli iç parça · ${figuralPartition.sharedEdges.internalEdgeCount} ortak kenar` : "◷ İç geometri kontrol gerektiriyor"}</span><span>◷ Lazer üretim ön kontrolü bekliyor</span></div>
         </> : <>
           <div className="section-heading"><span>02</span><h2>Parça ayarları</h2></div>
-          <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => setCount(Number(e.target.value))}/>
+          <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); setColorAudit(null); }}/>
           <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => { setSeed(Number(e.target.value)); setColorAudit(null); }}/>
           <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
           <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
