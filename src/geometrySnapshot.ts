@@ -83,7 +83,7 @@ export function validateGeometrySnapshot(value: unknown): string[] {
   }
   const outerSilhouette = snapshot.outerSilhouette;
   if (!isFiniteGeometry(outerSilhouette)) issues.push("Outer silhouette has invalid or open geometry.");
-  if (isFiniteGeometry(outerSilhouette) && Array.isArray(snapshot.pieces) && snapshot.pieces.every(piece => Boolean(piece) && isFiniteGeometry(piece.geometry) && piece.geometry.length === 1)) {
+  if (outerSilhouette && isFiniteGeometry(outerSilhouette) && Array.isArray(snapshot.pieces) && snapshot.pieces.every(piece => Boolean(piece) && isFiniteGeometry(piece.geometry) && piece.geometry.length === 1)) {
     const outerArea = multiPolygonArea(outerSilhouette);
     const piecesArea = snapshot.pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
     if (outerArea <= 0 || Math.abs(piecesArea - outerArea) / outerArea > 0.001) {
