@@ -40,8 +40,9 @@
 - [ ] Prepare the remaining fixed template bundles category by category.
 
 ## Phase 4 — product workflow
-- [ ] Browse fixed templates by style (Handcrafted, Voronoi, Maze, Figural) and motif/category.
-- [ ] Let users combine multiple prepared templates into one puzzle composition.
+- [x] Browse the fixed catalog by independent outer-silhouette and inner-theme categories; only the reindeer preview bundle is currently populated.
+- [x] Add a multi-placement composer with transforms, overlap/bounds checks and SVG/JSON export for the current reindeer bundle.
+- [ ] Populate distinct fixed templates across all nine categories and allow the composer to select different template types.
 - [x] Select a compatible artwork option or upload a personal photo; scale and rotation controls are available.
 - [x] Preview artwork clipped to the selected outer silhouette and partitioned by the animal-motif/filler geometry.
 - [x] Export PNG, editable SVG and template/geometry JSON.
