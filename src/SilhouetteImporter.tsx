@@ -32,6 +32,7 @@ export default function SilhouetteImporter({ onUse }: Props) {
 
   function loadFile(file?: File) {
     if (!file) return;
+    setResult(null); setApproved(false); setRaster(null); setSourcePreview(null); setError(null);
     if (!ACCEPTED_TYPES.has(file.type)) {
       setResult(null); setApproved(false); setRaster(null); setSourcePreview(null);
       setError("Yalnızca JPG, PNG veya WebP dosyaları kabul edilir. SVG dosyaları yüklenemez.");
