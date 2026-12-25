@@ -5,20 +5,20 @@
 - [x] Add React + TypeScript + Vite app shell.
 - [x] Add deterministic polygon partition prototype.
 - [x] Add image upload, style selection, preview, SVG/JSON export scaffold.
-- [ ] Add automated geometry tests and CI.
+- [x] Add automated geometry tests and CI (14 suites, 86 tests at the last verified checkpoint; count may change as tests grow).
 
 ## Phase 1 — geometry correctness
-- [ ] Store each shared boundary once and reference it from both adjacent pieces.
-- [ ] Build neighbor graph and topology checks.
+- [x] Store each shared boundary once and reference it from both adjacent pieces for the current polygon preview engines.
+- [x] Build canonical edge ownership and reciprocal neighbor topology checks.
 - [ ] Verify no gaps, overlaps, disconnected pieces, or invalid outlines.
 - [ ] Add deterministic visual regression fixtures.
 
 ## Phase 2 — distinct style engines
-- [ ] Voronoi: robust baseline partition.
-- [ ] Organic: smooth, flowing shared boundaries.
-- [ ] Maze: elongated interlocking paths and maze-like growth.
-- [ ] Dendrite: branching growth fields.
-- [ ] Handcrafted: controlled irregularity and curated patterns.
+- [x] Voronoi: canonical shared-edge baseline with curved internal seams (preview scope).
+- [x] Organic: relaxed cells with smooth shared boundaries (preview scope).
+- [x] Maze: independent orthogonal room partition and connected passage topology (preview scope; passage overlay is not a cut line).
+- [x] Dendrite: recursive branching polygon partition (preview scope).
+- [x] Handcrafted: independent jittered-cell field with controlled irregularity and curved shared seams (preview scope; not yet a curated library of hand-authored patterns).
 - [ ] Figural/Whimsy: fixed outer silhouette with a validated complete inner partition.
 
 ## Phase 3 — fixed animal template library
@@ -27,7 +27,7 @@
 - [x] Define nine fixed animal categories.
 - [x] Define thematic-fill, full-figure and user-upload artwork modes.
 - [x] Define dimensioned, versioned template bundle metadata.
-- [ ] Implement the fixed template manifest schema and registry.
+- [x] Implement the typed fixed-template bundle schema and validation gate; the persisted catalog registry still needs completion.
 - [x] Define a composition model for placing multiple prepared templates on one shared board.
 - [x] Add deterministic scale, rotation and translation transforms for reusable template geometry.
 - [x] Add composition validation for complete coverage, gaps, overlaps and out-of-board pieces.
@@ -42,9 +42,9 @@
 ## Phase 4 — product workflow
 - [ ] Browse fixed templates by style (Handcrafted, Voronoi, Maze, Figural) and motif/category.
 - [ ] Let users combine multiple prepared templates into one puzzle composition.
-- [ ] Select a compatible artwork option or upload a personal photo.
-- [ ] Preview the image clipped to the selected outer silhouette and partitioned by inner pieces.
-- [ ] Export PNG, editable SVG and template/geometry JSON.
+- [x] Select a compatible artwork option or upload a personal photo; scale and rotation controls are available.
+- [x] Preview artwork clipped to the selected outer silhouette and partitioned by preview geometry; true animal-piece geometry remains outstanding.
+- [x] Export PNG, editable SVG and template/geometry JSON.
 - [ ] Profile performance for larger piece counts.
 
 ## Acceptance criteria
@@ -59,3 +59,12 @@
 - Artwork is clipped using the stored outer mask and fit transform.
 - Repeating the same fixed template selection produces the same geometry.
 - V1 contains curated fixed templates only; user-created and AI-generated templates are deferred.
+
+
+## Current implementation notes
+
+- The uploaded-silhouette workflow now has a separate image input, contour extraction, threshold controls, source-overlay review and explicit approve/reject actions. It supports alpha-based and border-connected flat-background extraction, including multiple loops; direct contour-node editing and complex-photo segmentation remain future work.
+- Artwork scale and rotation are independent from the outer silhouette and inner cut geometry.
+- The figure-library SVG intake uses a strict passive-element allowlist and records source/license metadata. The catalog admin is still a local prototype; server-side authorization and persistent uploads are not implemented.
+- CI audits production dependencies and reports all advisories. The last audit found no high/critical production dependency issues, but three critical and three moderate development-tool advisories remain in the current dependency tree and require a planned major test-toolchain upgrade.
+- Handcrafted, Organic, Maze and Dendrite are preview engines, not manufacturing-certified cut styles. Exact concave/curved polygon union validation, real animal-shaped Figural pieces, a populated licensed animal catalog, multi-template editor, and machine-specific kerf verification remain release blockers.
