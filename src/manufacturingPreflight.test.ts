@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateManufacturingPreflight, type ManufacturingProfile } from "./manufacturingPreflight";
+import { validateManufacturingPreflight, validatePiecePaintColorBudget, type ManufacturingProfile } from "./manufacturingPreflight";
 import type { MultiPolygon } from "./figuralGeometry";
 
 const profile: ManufacturingProfile = {
