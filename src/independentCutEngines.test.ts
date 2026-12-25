@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateIndependentCutPattern, validateIndependentCutPattern, type IndependentStyle } from "./independentCutEngines";
 
 describe("independent Organic, Maze and Dendrite cut engines", () => {
-  it.each(["organic", "maze", "dendrite"] as IndependentStyle[])("%s creates a deterministic reciprocal partition", style => {
+  it.each(["organic", "maze", "dendrite", "handcrafted"] as IndependentStyle[])("%s creates a deterministic reciprocal partition", style => {
     const pattern = generateIndependentCutPattern(style, 64, 2026, 1000, 700);
     const result = validateIndependentCutPattern(pattern);
     if (style === "maze") {
@@ -21,9 +21,13 @@ describe("independent Organic, Maze and Dendrite cut engines", () => {
     const organic = generateIndependentCutPattern("organic", 48, 7);
     const maze = generateIndependentCutPattern("maze", 48, 7);
     const dendrite = generateIndependentCutPattern("dendrite", 48, 7);
+    const handcrafted = generateIndependentCutPattern("handcrafted", 48, 7);
     expect(organic.pieces.map(p => p.path)).not.toEqual(maze.pieces.map(p => p.path));
     expect(maze.pieces.map(p => p.path)).not.toEqual(dendrite.pieces.map(p => p.path));
     expect(organic.pieces.map(p => p.path)).not.toEqual(dendrite.pieces.map(p => p.path));
+    expect(handcrafted.pieces.map(p => p.path)).not.toEqual(organic.pieces.map(p => p.path));
+    expect(handcrafted.pieces.map(p => p.path)).not.toEqual(maze.pieces.map(p => p.path));
+    expect(handcrafted.pieces.map(p => p.path)).not.toEqual(dendrite.pieces.map(p => p.path));
   });
 
   it("stores Organic curves once on canonical shared edges", () => {
@@ -84,5 +88,15 @@ describe("independent engine stress fixtures", () => {
         expect(result.issues.some(issue => issue.includes("bounds"))).toBe(false);
       }
     }
+  });
+});
+
+describe("independent Handcrafted engine", () => {
+  it("creates controlled irregular curved shared seams", () => {
+    const pattern = generateIndependentCutPattern("handcrafted", 56, 73, 1000, 700);
+    const curved = pattern.edges.filter(edge => edge.ownerPieceIds.length === 2 && edge.control1 && edge.control2);
+    expect(curved.length).toBeGreaterThan(0);
+    expect(curved.every(edge => edge.kind === "handcrafted")).toBe(true);
+    expect(validateIndependentCutPattern(pattern).valid).toBe(true);
   });
 });
