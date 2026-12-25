@@ -11,6 +11,7 @@ const ACCEPTED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 export default function SilhouetteImporter({ onUse }: Props) {
   const [raster, setRaster] = useState<RasterImage | null>(null);
   const [result, setResult] = useState<ExtractedSilhouette | null>(null);
+  const [sourcePreview, setSourcePreview] = useState<string | null>(null);
   const [alphaThreshold, setAlphaThreshold] = useState(16);
   const [colorTolerance, setColorTolerance] = useState(36);
   const [approved, setApproved] = useState(false);
@@ -32,10 +33,12 @@ export default function SilhouetteImporter({ onUse }: Props) {
   function loadFile(file?: File) {
     if (!file) return;
     if (!ACCEPTED_TYPES.has(file.type)) {
+      setResult(null); setApproved(false); setRaster(null); setSourcePreview(null);
       setError("Yalnızca JPG, PNG veya WebP dosyaları kabul edilir. SVG dosyaları yüklenemez.");
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
+      setResult(null); setApproved(false); setRaster(null); setSourcePreview(null);
       setError("Dosya boyutu 12 MB sınırını aşıyor.");
       return;
     }
@@ -59,6 +62,7 @@ export default function SilhouetteImporter({ onUse }: Props) {
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
       const source: RasterImage = { width: canvas.width, height: canvas.height, data: pixels.data };
       setRaster(source);
+      setSourcePreview(canvas.toDataURL("image/png"));
       analyze(source);
     };
     image.onerror = () => {
@@ -88,8 +92,9 @@ export default function SilhouetteImporter({ onUse }: Props) {
     {error && <p className="validation-note" role="alert">{error}</p>}
     {result && <>
       <div className="silhouette-preview">
-        <svg viewBox="0 0 1000 700" role="img" aria-label="Çıkarılan dış siluet konturu">
-          <path d={result.path} fill="#dce8dd" fillRule="evenodd" stroke="#385d48" strokeWidth="3" strokeLinejoin="round"/>
+        <svg viewBox="0 0 1000 700" role="img" aria-label="Yüklenen görsel üzerinde çıkarılan dış siluet konturu">
+          {sourcePreview && <image href={sourcePreview} x="0" y="0" width="1000" height="700"/>}
+          <path d={result.path} fill="#9dbba2" fillOpacity=".16" fillRule="evenodd" stroke="#245c3a" strokeWidth="3" strokeLinejoin="round"/>
         </svg>
       </div>
       <div className="silhouette-metadata">
@@ -105,7 +110,7 @@ export default function SilhouetteImporter({ onUse }: Props) {
         <input type="checkbox" checked={approved} onChange={event => setApproved(event.target.checked)}/>
         Çıkarılan dış konturu inceledim ve onaylıyorum.
       </label>
-      <button className="primary-cta" type="button" disabled={!approved} onClick={() => onUse(result)}>Onaylı silueti kullan</button>
+      <div className="silhouette-actions"><button className="primary-cta" type="button" disabled={!approved} onClick={() => onUse(result)}>Onaylı silueti kullan</button><button className="clear-photo" type="button" onClick={() => { setRaster(null); setResult(null); setSourcePreview(null); setApproved(false); setError(null); }}>Silueti reddet</button></div>
       <small className="silhouette-note">Kontur, fotoğraf katmanından bağımsızdır. Bu işlem önizleme içindir; üretime uygunluk ayrıca doğrulanmalıdır.</small>
     </>}
   </section>;
