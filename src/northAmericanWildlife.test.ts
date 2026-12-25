@@ -13,6 +13,10 @@ describe("North American wildlife figural partition", () => {
     expect(result.pieces.filter(piece => piece.kind === "filler").length).toBeGreaterThan(0);
     expect(result.pieces.every(piece => piece.geometry.length === 1)).toBe(true);
     expect(result.validation.valid, result.validation.issues.join("; ")).toBe(true);
+    expect(result.sharedEdges.issues).toEqual([]);
+    expect(result.sharedEdges.issues).toEqual([]);
+    expect(result.sharedEdges.internalEdgeCount).toBeGreaterThan(0);
+    expect(result.sharedEdges.boundaryEdgeCount).toBeGreaterThan(0);
     expect(result.validation.gapArea).toBeCloseTo(0, 4);
     expect(result.validation.overlapArea).toBeCloseTo(0, 4);
     expect(result.validation.outsideArea).toBeCloseTo(0, 4);
