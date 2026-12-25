@@ -1,4 +1,5 @@
 import { generatePuzzle } from "./geometry";
+import { REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
 import {
   clipToSilhouette, fillRemainderWithCells, multiPolygonArea, subtractMotifs, unionMotifs,
   validateFiguralPartition, type MultiPolygon
@@ -79,4 +80,8 @@ export function generateNorthAmericanWildlifePartition(
     validation.issues.push("One or more generated pieces contain disconnected components.");
   }
   return { pieces, validation };
+}
+
+export function generateReindeerWildlifePartition(count = 80, seed = 17): WildlifePartition {
+  return generateNorthAmericanWildlifePartition(REINDEER_SILHOUETTE_GEOMETRY, count, seed, 1000, 700);
 }
