@@ -56,10 +56,11 @@ export default function TemplateComposer({ onClose }: { onClose: () => void }) {
     if (placements.length >= 6) return;
     const index = Math.max(0, ...placements.map(item => Number(item.id.split("-").at(-1)) || 0));
     const next = index + 1;
+    const slot = placements.length;
     setPlacements(current => [...current, {
       id: `placement-${next}`,
       templateId: "na-mountain.reindeer.v1",
-      transform: { x: 80 + ((next - 1) % 3) * 760, y: 80 + Math.floor((next - 1) / 3) * 680, scale: .42, rotation: 0 }
+      transform: { x: 80 + (slot % 3) * 760, y: 80 + Math.floor(slot / 3) * 680, scale: .42, rotation: 0 }
     }]);
   }
 
