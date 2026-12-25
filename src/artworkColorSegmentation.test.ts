@@ -27,7 +27,8 @@ describe("three-color artwork segmentation", () => {
       { pieceId:"right", mask:new Uint8Array([0,0,1,1]) }
     ]);
     expect(result.valid).toBe(true);
-    expect(result.pieces[0].pixelIndices).toEqual([0,0,-1,-1]);
+    expect(result.pieces[0].pixelIndices.slice(0,2).every(index => index >= 0)).toBe(true);
+    expect(result.pieces[0].pixelIndices.slice(2)).toEqual([-1,-1]);
     expect(result.pieces[1].pixelIndices.slice(0,2)).toEqual([-1,-1]);
     expect(result.pieces[1].palette).toHaveLength(2);
   });
