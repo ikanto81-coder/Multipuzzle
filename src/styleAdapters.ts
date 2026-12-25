@@ -7,7 +7,7 @@ export type StyleValidation = ReturnType<typeof validateCutPattern> | ReturnType
 export function generateStyleCutPattern(style: CutStyle, count: number, seed: number, width = 1000, height = 700): CutPattern {
   const safeCount = Math.max(4, Math.min(400, Math.round(count)));
   if (style === "voronoi") return generateVoronoiCutPattern(safeCount, seed, width, height);
-  if (style === "organic" || style === "maze" || style === "dendrite") {
+  if (style === "organic" || style === "maze" || style === "dendrite" || style === "handcrafted") {
     return generateIndependentCutPattern(style, safeCount, seed, width, height);
   }
   const cols = Math.max(2, Math.ceil(Math.sqrt(safeCount * width / height)));
@@ -16,7 +16,7 @@ export function generateStyleCutPattern(style: CutStyle, count: number, seed: nu
 }
 
 export function validateStyleCutPattern(pattern: CutPattern): StyleValidation {
-  if (pattern.style === "organic" || pattern.style === "maze" || pattern.style === "dendrite") {
+  if (pattern.style === "organic" || pattern.style === "maze" || pattern.style === "dendrite" || pattern.style === "handcrafted") {
     return validateIndependentCutPattern(pattern);
   }
   return validateCutPattern(pattern);
