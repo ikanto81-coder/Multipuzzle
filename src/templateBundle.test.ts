@@ -7,7 +7,7 @@ const previewBundle: TemplateBundle = {
   name: "Reindeer / North American wildlife",
   dimensions: { width: 1000, height: 700, viewBox: "0 0 1000 700" },
   outer: { category: "forest", assetPath: "/templates/reindeer/silhouette.svg", closedContour: true, provenance: { sourceUrl: "https://example.org/reindeer.svg", licenseId: "CC0-1.0", commercialUseAllowed: true } },
-  inner: { category: "north-american-mountain", geometryPath: "/templates/reindeer/inner-geometry.json", pieceCount: 72, status: "preview-only", provenance: { kind: "generated", generatorId: "north-american-wildlife-v1" } },
+  inner: { category: "north-american-mountain", pieceCount: 72, status: "preview-only", provenance: { kind: "generated", generatorId: "north-american-wildlife-v1" } },
   artworkOptions: [
     { id: "mountain-forest", mode: "thematic-fill", assetPath: "/templates/reindeer/mountain-forest.svg", width: 1000, height: 700, provenance: { sourceUrl: "https://example.org/mountain.svg", licenseId: "CC0-1.0", commercialUseAllowed: true } },
     { id: "reindeer-full-figure", mode: "full-figure", assetPath: "/templates/reindeer/reindeer-full-figure.svg", width: 1000, height: 700, provenance: { sourceUrl: "https://example.org/full-figure.svg", licenseId: "CC0-1.0", commercialUseAllowed: true } }
