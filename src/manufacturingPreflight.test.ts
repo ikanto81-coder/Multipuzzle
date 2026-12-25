@@ -34,3 +34,24 @@ describe("manufacturing dimensional preflight", () => {
     expect(result.issues.some(issue => issue.includes("Kerf"))).toBe(true);
   });
 });
+
+  it("detects a narrow diagonal piece using its true caliper width", () => {
+    const root = Math.SQRT1_2, cx = 50, cy = 50, halfLength = 50, halfWidth = 2;
+    const u = [root, root], v = [-root, root];
+    const point = (along: number, across: number): [number, number] =>
+      [cx + along * u[0] + across * v[0], cy + along * u[1] + across * v[1]];
+    const diagonal: MultiPolygon = [[[
+      point(-halfLength, -halfWidth), point(halfLength, -halfWidth),
+      point(halfLength, halfWidth), point(-halfLength, halfWidth),
+      point(-halfLength, -halfWidth)
+    ]]];
+    const result = validateManufacturingPreflight([diagonal], profile);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue => issue.includes("too narrow"))).toBe(true);
+  });
+
+  it("rejects infinite manufacturing profile values", () => {
+    const result = validateManufacturingPreflight([square], { ...profile, minimumFeatureMm: Infinity });
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue => issue.includes("finite value"))).toBe(true);
+  });
