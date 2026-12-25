@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { figureCategories, inspectSvgMarkup, validateFigureAsset, type FigureAsset, type FigureManifest, type SvgInspection } from "./figureLibrary";
 
 type DraftFigure = FigureAsset & { previewUrl: string };
+const isHttpsUrl = (value: string) => { try { return new URL(value).protocol === "https:"; } catch { return false; } };
 const emptyManifest: FigureManifest = { schemaVersion: 1, figures: [] };
 
 export default function FigureLibraryAdmin({ onClose }: { onClose: () => void }) {
@@ -33,14 +34,18 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
     const reader = new FileReader();
     reader.onload = () => {
       const text = String(reader.result);
-      if (!/<svg[\s>]/i.test(text) || /<script|foreignObject|<image|javascript:|onload\s*=/i.test(text)) {
-        setMessage("SVG doğrulanamadı: aktif içerik veya desteklenmeyen öğe bulundu."); return;
+      const inspection = inspectSvgMarkup(text);
+      if (!inspection.valid) {
+        setSvgInspection(null);
+        setMessage("SVG doğrulanamadı: " + inspection.issues.join(" "));
+        return;
       }
+      setSvgInspection(inspection);
       setSvgText(text);
       const url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
       setPreviewUrl(url);
-      setName(name || file.name.replace(/\.svg$/i, "").replace(/[-_]/g, " "));
-      setMessage("SVG yüklendi. Kaydetmeden önce kaynak ve lisans bilgilerini doldur.");
+      setName(name || file.name.replace(/\\.svg$/i, "").replace(/[-_]/g, " "));
+      setMessage("Güvenli SVG yüklendi. Kaynak ve lisans bilgilerini doldur.");
     };
     reader.readAsText(file);
   }
@@ -49,10 +54,10 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
     if (!svgText || !svgInspection || !name.trim() || !sourceUrl.trim()) {
       setMessage("İsim, güvenli SVG dosyası ve kaynak URL zorunlu."); return;
     }
-    if (!/^https:\\/\\//i.test(sourceUrl.trim())) {
+    if (!isHttpsUrl(sourceUrl.trim())) {
       setMessage("Kaynak URL https:// ile başlamalı."); return;
     }
-    if (license === "custom" && !/^https:\\/\\//i.test(licenseUrl.trim())) {
+    if (license === "custom" && !isHttpsUrl(licenseUrl.trim())) {
       setMessage("Özel lisans için https:// ile başlayan lisans URL'si zorunlu."); return;
     }
     const slug = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
