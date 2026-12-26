@@ -42,6 +42,12 @@ export function unionMotifs(outer: MultiPolygon, motifs: MultiPolygon[]): MultiP
   return clipping.intersection(asGeometry(outer), asGeometry(merged));
 }
 
+/** Intersection area for two arbitrary polygon sets; used for pairwise overlap preflight. */
+export function intersectionArea(first: MultiPolygon, second: MultiPolygon): number {
+  if (!first.length || !second.length) return 0;
+  return multiPolygonArea(clipping.intersection(asGeometry(first), asGeometry(second)));
+}
+
 /** The part of the outer silhouette not occupied by motif pieces. */
 export function subtractMotifs(outer: MultiPolygon, clippedMotifs: MultiPolygon): MultiPolygon {
   if (clippedMotifs.length === 0) return outer;
