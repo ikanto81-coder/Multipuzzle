@@ -5,9 +5,9 @@ import { multiPolygonToSvgPath } from "./figuralGeometry";
 import type { UniformInnerStyle } from "./puzzleDesign";
 import { innerStyleCatalog } from "./innerStyleCatalog";
 
-type Props = { onClose: () => void; onSelect: (templateId: string) => void };
+type Props = { onClose: () => void; onSelect: (templateId: string) => void; onSelectInnerStyle: (style: UniformInnerStyle) => void };
 
-export default function TemplateCatalogPanel({ onClose, onSelect }: Props) {
+export default function TemplateCatalogPanel({ onClose, onSelect, onSelectInnerStyle }: Props) {
   const [axis, setAxis] = useState<"outer" | "inner">("outer");
   const [category, setCategory] = useState("all");
   const visible = fixedTemplates.filter(template => {
@@ -43,7 +43,7 @@ export default function TemplateCatalogPanel({ onClose, onSelect }: Props) {
         <div className="inner-style-grid">
           {innerStyleCatalog.map(style => <article className="inner-style-card" key={style.id}>
             <div className="inner-style-art"><svg viewBox="0 0 240 160" role="img" aria-label={style.name + " iç kesim geometrisi"}>{previews[style.id].map((path, index) => <path key={index} d={path} fill="#e8eee5" stroke="#536f5b" strokeWidth="1.35" strokeLinejoin="round" />)}</svg></div>
-            <div className="inner-style-copy"><div><h3>{style.name}</h3><span>{style.status}</span></div><p>{style.detail}</p></div>
+            <div className="inner-style-copy"><div><h3>{style.name}</h3><span>{style.status}</span></div><p>{style.detail}</p><button type="button" onClick={() => onSelectInnerStyle(style.id)}>Bu stili Puzzle Studio’da kullan</button></div>
           </article>)}
         </div>
         <p className="inner-style-footnote">Amoeba ve Coral onaylı tasarım referanslarıdır. Diğer stiller çalışan geometri motorlarının temsili önizlemeleridir; lazer üretim onayı anlamına gelmez.</p>
