@@ -15,7 +15,8 @@ describe("individual motif transforms", () => {
   });
   it("scales and rotates around the motif center while retaining closed rings", () => {
     const transformed = transformMotifGeometry(square, {x:0,y:0,scale:2,rotation:90});
-    expect(transformed[0][0][0]).toEqual([15,-5]);
+    expect(transformed[0][0][0][0]).toBeCloseTo(15, 10);
+    expect(transformed[0][0][0][1]).toBeCloseTo(-5, 10);
     expect(transformed[0][0][0]).toEqual(transformed[0][0][transformed[0][0].length-1]);
   });
 });
