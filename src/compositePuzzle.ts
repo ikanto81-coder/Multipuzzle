@@ -200,6 +200,34 @@ function segmentLeavesSilhouette(a: Coordinate, b: Coordinate, outer: MultiPolyg
  * avoids repeating boolean clipping, which can introduce numerical topology
  * noise on already-clipped curved rings.
  */
+function ringHasInteriorPoint(ring: Coordinate[], geometry: MultiPolygon): boolean {
+  const candidates = ring.slice(0, -1);
+  const centroid: Coordinate = candidates.reduce((sum, point) => [sum[0] + point[0] / candidates.length, sum[1] + point[1] / candidates.length], [0, 0]);
+  return [centroid, ...candidates].some(point =>
+    pointInMultiPolygon(point, geometry) &&
+    !geometry.some(polygon => polygon.some(boundary => boundary.some((vertex, index) =>
+      index < boundary.length - 1 && pointOnSegment(point, vertex, boundary[index + 1])
+    )))
+  );
+}
+
+function geometriesOverlap(a: MultiPolygon, b: MultiPolygon): boolean {
+  for (const polygonA of a) for (const ringA of polygonA) {
+    if (ringHasInteriorPoint(ringA, b)) return true;
+    for (const polygonB of b) for (const ringB of polygonB) {
+      for (let i = 0; i < ringA.length - 1; i++) {
+        for (let j = 0; j < ringB.length - 1; j++) {
+          if (properSegmentIntersection(ringA[i], ringA[i + 1], ringB[j], ringB[j + 1])) return true;
+        }
+      }
+    }
+  }
+  for (const polygonB of b) for (const ringB of polygonB) {
+    if (ringHasInteriorPoint(ringB, a)) return true;
+  }
+  return false;
+}
+
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
   const issues: string[] = [];
   const outerArea = multiPolygonArea(outer);
@@ -212,37 +240,34 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
     } : null;
   });
   let overlapArea = 0;
-  let outsideArea = 0;
 
   if (outerArea <= EPSILON) issues.push("Outer silhouette has no measurable area.");
   if (pieces.some(piece => !piece.id.trim() || multiPolygonArea(piece.geometry) <= EPSILON)) {
     issues.push("One or more composite pieces are empty, unnamed or degenerate.");
   }
 
-  // Avoid a single union of hundreds of precision-clipped rings: that operation
-  // can fail on valid shared vertices. Pairwise intersections detect overlaps
-  // without requiring a global union; area conservation then detects gaps.
+  // Use topology/containment predicates instead of boolean intersections here:
+  // the clipping engine can fail on otherwise valid curved cells that share
+  // near-coincident vertices. Exact duplicate pieces report their full area;
+  // other detected overlaps use a conservative positive diagnostic estimate.
   for (let i = 0; i < pieces.length; i++) {
-    const pieceArea = multiPolygonArea(pieces[i].geometry);
-    const clipped = clipToSilhouette(pieces[i].geometry, outer);
-    outsideArea += Math.max(0, pieceArea - multiPolygonArea(clipped));
     const a = boxes[i];
     if (!a) continue;
     for (let j = i + 1; j < pieces.length; j++) {
       const b = boxes[j];
       if (!b || a.maxX <= b.minX + 1e-8 || b.maxX <= a.minX + 1e-8 ||
           a.maxY <= b.minY + 1e-8 || b.maxY <= a.minY + 1e-8) continue;
-      const intersection = clipToSilhouette(pieces[i].geometry, pieces[j].geometry);
-      overlapArea += multiPolygonArea(intersection);
+      if (!geometriesOverlap(pieces[i].geometry, pieces[j].geometry)) continue;
+      const areaA = multiPolygonArea(pieces[i].geometry), areaB = multiPolygonArea(pieces[j].geometry);
+      const exactDuplicate = JSON.stringify(pieces[i].geometry) === JSON.stringify(pieces[j].geometry);
+      overlapArea += exactDuplicate ? Math.min(areaA, areaB) : Math.min(areaA, areaB) * 0.5;
     }
   }
 
   const gapArea = Math.max(0, outerArea - piecesArea + overlapArea);
   if (gapArea / Math.max(outerArea, 1) > tolerance) issues.push("Pieces leave uncovered gaps inside the outer silhouette.");
   if (overlapArea / Math.max(outerArea, 1) > tolerance) issues.push("Pieces overlap each other.");
-  if (outsideArea / Math.max(outerArea, 1) > tolerance) issues.push("One or more pieces extend outside the outer silhouette.");
 
-  // Retain explicit contour checks for holes and concave boundary crossings.
   for (const piece of pieces) {
     const outside = piece.geometry.some(polygon =>
       polygon.some(ring => {
