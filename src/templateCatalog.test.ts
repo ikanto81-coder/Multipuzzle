@@ -17,6 +17,16 @@ describe("fixed animal template catalog", () => {
     expect(innerStyleCatalog.slice(2).every(style => style.status === "Geometri motoru hazır")).toBe(true);
   });
 
+
+  it("provides an original fixed silhouette entry for every animal category", () => {
+    const covered = new Set(fixedTemplates.map(template => template.outerCategory));
+    expect(animalCategories.every(category => covered.has(category.id))).toBe(true);
+    expect(fixedTemplates).toHaveLength(animalCategories.length);
+    expect(fixedTemplates.every(template => template.outerSilhouette.endsWith(".svg"))).toBe(true);
+    expect(fixedTemplates.every(template => template.validation.outerSilhouette === "asset-created")).toBe(true);
+    expect(fixedTemplates.filter(template => template.innerGeometryStatus === "preview-only")).toHaveLength(8);
+  });
+
   it("keeps the reindeer bundle dimensions and artwork options aligned", () => {
     const reindeer = fixedTemplates.find(template => template.id === "na-mountain.reindeer.v1");
     expect(reindeer).toBeDefined();
