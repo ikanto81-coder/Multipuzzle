@@ -121,6 +121,16 @@ describe("composite animal figure puzzle", () => {
     expect(result.issues.some(issue => issue.toLowerCase().includes("gap"))).toBe(true);
   });
 
+  it("fails closed when pairwise intersection geometry cannot be measured", () => {
+    const malformed: MultiPolygon = [[[[Number.NaN, 10], [40, 10], [40, 40], [Number.NaN, 10]]]];
+    const result = validateCompositePartition(square, [
+      { id: "valid-half", label: "Half", role: "filler", style: "voronoi", geometry: animalA },
+      { id: "malformed", label: "Malformed", role: "filler", style: "voronoi", geometry: malformed }
+    ]);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue => issue.includes("Could not reliably measure intersection"))).toBe(true);
+  });
+
   it("rejects a piece edge that crosses an interior silhouette hole", () => {
     const holedOuter: MultiPolygon = [[[
       [0, 0], [100, 0], [100, 100], [0, 100], [0, 0]
