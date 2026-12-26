@@ -1,6 +1,5 @@
-import { generateStyleCutPattern } from "./styleAdapters";
-import { resolveInnerStyle, type UniformInnerStyle } from "./puzzleDesign";
-import { svgPathToMultiPolygon } from "./figuralGeometry";
+import { generateStyleCellGeometry } from "./styleGeometry";
+import type { UniformInnerStyle } from "./puzzleDesign";
 import {
   clipToSilhouette,
   multiPolygonArea,
@@ -152,16 +151,7 @@ export function generateCompositePuzzleFromStyle(input: GeneratedCompositePuzzle
   const height = input.height ?? 700;
   const pieceCount = input.pieceCount ?? 80;
   const seed = input.seed ?? 17;
-  const resolved = resolveInnerStyle(input.fillerStyle);
-  const pattern = generateStyleCutPattern(
-    resolved.cutStyle,
-    pieceCount,
-    seed,
-    width,
-    height,
-    resolved.organicVariant ?? "amoeba"
-  );
-  const fillerCandidates = pattern.pieces.map(piece => svgPathToMultiPolygon(piece.path));
+  const fillerCandidates = generateStyleCellGeometry(input.fillerStyle, pieceCount, seed, width, height);
   return composeAnimalFigurePuzzle({
     outer: input.outer,
     animalMotifs: input.animalMotifs,
