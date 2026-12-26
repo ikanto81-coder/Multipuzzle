@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeAnimalFigurePuzzle } from "./compositePuzzle";
+import { composeAnimalFigurePuzzle, generateCompositePuzzleFromStyle } from "./compositePuzzle";
 import type { MultiPolygon } from "./figuralGeometry";
 
 const square: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
@@ -34,6 +34,25 @@ describe("composite animal figure puzzle", () => {
     expect(result.validation.gapArea).toBeCloseTo(0, 5);
     expect(result.validation.overlapArea).toBeCloseTo(0, 5);
   });
+
+  it.each(["organic-amoeba", "organic-coral"] as const)(
+    "generates complete composite filler with %s",
+    fillerStyle => {
+      const result = generateCompositePuzzleFromStyle({
+        outer: square,
+        animalMotifs: [{ id: "cat-1", label: "Kedi", geometry: animalA }],
+        fillerStyle,
+        pieceCount: 36,
+        seed: 41,
+        width: 100,
+        height: 100
+      });
+      expect(result.pieces.some(piece => piece.id === "cat-1" && piece.role === "animal-motif")).toBe(true);
+      expect(result.validation.valid).toBe(true);
+      expect(result.sharedEdges.issues).toEqual([]);
+      expect(result.valid).toBe(true);
+    }
+  );
 
   it("rejects overlapping animal figures instead of merging them into one overlay", () => {
     const overlapping: MultiPolygon = [[[[20, 20], [40, 20], [40, 40], [20, 40], [20, 20]]]];
