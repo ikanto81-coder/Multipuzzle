@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { composeTemplates, transformTemplateGeometry, type TemplatePlacement, type ComposableTemplate } from "./templateComposition";
 import { multiPolygonArea, multiPolygonToSvgPath, unionMotifs } from "./figuralGeometry";
 import { generateReindeerWildlifePartition } from "./northAmericanWildlife";
@@ -20,6 +20,8 @@ export default function TemplateComposer({ onClose }: { onClose: () => void }) {
   const [placements, setPlacements] = useState<PlacementState[]>([
     { id: "placement-1", templateId: "na-mountain.reindeer.v1", transform: { x: 100, y: 100, scale: .6, rotation: 0 } }
   ]);
+  const boardRef = useRef<SVGSVGElement | null>(null);
+  const dragRef = useRef<{ pointerId: number; placementId: string; startX: number; startY: number; originX: number; originY: number } | null>(null);
   const partition = useMemo(() => generateReindeerWildlifePartition(72, 17), []);
   const template: ComposableTemplate = useMemo(() => ({
     id: "na-mountain.reindeer.v1", version: 1, name: "Ren geyiği · Kuzey Amerika yaban hayatı",
@@ -99,10 +101,48 @@ export default function TemplateComposer({ onClose }: { onClose: () => void }) {
       </div>
       <div className="composer-workspace">
         <div className="composer-board">
-          <svg viewBox={`0 0 ${BOARD.width} ${BOARD.height}`} role="img" aria-label="Birleşik puzzle üretim tahtası">
+          <svg
+            ref={boardRef}
+            viewBox={`0 0 ${BOARD.width} ${BOARD.height}`}
+            role="img"
+            aria-label="Birleşik puzzle üretim tahtası. Şablonları sürükleyerek taşıyabilirsin."
+            onPointerMove={event => {
+              const drag = dragRef.current;
+              const rect = boardRef.current?.getBoundingClientRect();
+              if (!drag || drag.pointerId !== event.pointerId || !rect || rect.width === 0 || rect.height === 0) return;
+              const x = (event.clientX - rect.left) * BOARD.width / rect.width;
+              const y = (event.clientY - rect.top) * BOARD.height / rect.height;
+              updatePlacement(drag.placementId, { x: drag.originX + x - drag.startX, y: drag.originY + y - drag.startY });
+            }}
+            onPointerUp={event => { if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null; }}
+            onPointerCancel={event => { if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null; }}
+          >
             <rect width={BOARD.width} height={BOARD.height} fill="#f5f7f1"/>
-            {outerPaths.map((path, index) => <path key={"outer-"+index} d={path} fill="#e8eee4" fillRule="evenodd" stroke="#294b3d" strokeWidth="5"/>)}
-            {piecePaths.map((path, index) => <path key={"piece-"+index} d={path} fill="none" stroke="#4b5d51" strokeWidth="2.2"/>)}
+            {placements.map((placement, placementIndex) => {
+              const start = placementIndex * partition.pieces.length;
+              const placedPieces = composition.pieces.slice(start, start + partition.pieces.length);
+              return <g
+                key={placement.id}
+                style={{ cursor: "grab", touchAction: "none" }}
+                onPointerDown={event => {
+                  if (event.button !== 0) return;
+                  const rect = boardRef.current?.getBoundingClientRect();
+                  if (!rect || rect.width === 0 || rect.height === 0) return;
+                  dragRef.current = {
+                    pointerId: event.pointerId,
+                    placementId: placement.id,
+                    startX: (event.clientX - rect.left) * BOARD.width / rect.width,
+                    startY: (event.clientY - rect.top) * BOARD.height / rect.height,
+                    originX: placement.transform.x,
+                    originY: placement.transform.y
+                  };
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+              >
+                <path d={outerPaths[placementIndex]} fill="#e8eee4" fillRule="evenodd" stroke="#294b3d" strokeWidth="5"/>
+                {placedPieces.map((piece, pieceIndex) => <path key={`${placement.id}-piece-${pieceIndex}`} d={multiPolygonToSvgPath(piece.geometry)} fill="none" stroke="#4b5d51" strokeWidth="2.2"/>) }
+              </g>;
+            })}
           </svg>
         </div>
         <aside className="composer-controls">
