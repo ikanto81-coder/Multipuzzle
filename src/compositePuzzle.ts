@@ -47,7 +47,7 @@ export type CompositePuzzleInput = {
 export type CompositePuzzleResult = {
   outer: MultiPolygon;
   pieces: CompositePiece[];
-  mode: "single-style" | "mixed";
+  mode: "mixed";
   fillerStyle: InnerPieceStyle;
   validation: PartitionValidation;
   motifOverlapArea: number;
@@ -115,11 +115,10 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
   const pieces = [...motifPieces, ...fillerPieces];
   const validation = validateFiguralPartition(input.outer, pieces.map(piece => piece.geometry), tolerance);
   const unfilledArea = validation.gapArea;
-  const styles = new Set(pieces.map(piece => piece.style));
   return {
     outer: input.outer,
     pieces,
-    mode: styles.size > 2 || (styles.size === 2 && !styles.has("figural")) ? "mixed" : "single-style",
+    mode: "mixed",
     fillerStyle: input.fillerStyle,
     validation,
     motifOverlapArea,
