@@ -262,10 +262,16 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
   const issues: string[] = [];
   let overlapArea = 0;
 
-  if (outerArea <= EPSILON) issues.push("Outer silhouette has no measurable area.");
-  if (pieces.some(piece => !piece.id.trim() || multiPolygonArea(piece.geometry) <= EPSILON)) {
+  if (outerArea <= EPSILON || !Number.isFinite(outerArea)) issues.push("Outer silhouette has no measurable area.");
+  if (pieces.some(piece => !piece.id.trim() || !Number.isFinite(multiPolygonArea(piece.geometry)) || multiPolygonArea(piece.geometry) <= EPSILON)) {
     issues.push("One or more composite pieces are empty, unnamed or degenerate.");
   }
+  const malformed = (geometry: MultiPolygon) => geometry.some(polygon => polygon.some(ring =>
+    ring.length < 4 || ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1] ||
+    ring.some(point => !Number.isFinite(point[0]) || !Number.isFinite(point[1]))
+  ));
+  if (malformed(outer)) issues.push("Outer silhouette contains open or non-finite geometry.");
+  if (pieces.some(piece => malformed(piece.geometry))) issues.push("One or more pieces contain open or non-finite geometry.");
 
   // Pairwise boolean intersections detect partial as well as exact duplicate
   // overlaps. Bounding-box rejection keeps the expensive clipping calls focused.
