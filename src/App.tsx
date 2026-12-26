@@ -18,6 +18,7 @@ import type { ExtractedSilhouette } from "./silhouetteExtraction";
 import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
 import { REINDEER_SILHOUETTE_PATH } from "./reindeerTemplate";
 import { getTemplateSilhouettePath } from "./templateSilhouettePaths";
+import { getStandardSilhouette } from "./standardSilhouettes";
 import { multiPolygonToSvgPath, svgPathToMultiPolygon } from "./figuralGeometry";
 import { createGeometrySnapshot, serializeGeometrySnapshot } from "./geometrySnapshot";
 import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
@@ -53,7 +54,8 @@ export default function App() {
   const [artRotation, setArtRotation] = useState(0);
   const [artworkMode, setArtworkMode] = useState<ArtworkMode>("thematic-fill");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(fixedTemplates[0].id);
-  const activeOuterPath = customSilhouette?.path ?? (style === "figural" ? getTemplateSilhouettePath(selectedTemplateId) : REINDEER_SILHOUETTE_PATH);
+  const [selectedStandardSilhouetteId, setSelectedStandardSilhouetteId] = useState<string | null>(null);
+  const activeOuterPath = customSilhouette?.path ?? (selectedStandardSilhouetteId ? getStandardSilhouette(selectedStandardSilhouetteId)?.path ?? REINDEER_SILHOUETTE_PATH : style === "figural" ? getTemplateSilhouettePath(selectedTemplateId) : REINDEER_SILHOUETTE_PATH);
   const template = fixedTemplates.find(item => item.id === selectedTemplateId) ?? fixedTemplates[0];
   const artwork = template.artworkOptions.find(item => item.mode === artworkMode) ?? template.artworkOptions[0];
   const geometry = useMemo(() => generatePuzzle(style === "figural" ? "voronoi" : style, count, seed), [style, count, seed]);
@@ -72,16 +74,16 @@ export default function App() {
     ? `organic-${organicVariant}` as UniformInnerStyle
     : (["maze", "dendrite", "handcrafted", "voronoi"].includes(cutStyle) ? cutStyle as UniformInnerStyle : null);
   const uniformPartition = useMemo(() => {
-    if (style === "figural" || !customSilhouette || !uniformStyle) return null;
+    if (style === "figural" || (!customSilhouette && !selectedStandardSilhouetteId) || !uniformStyle) return null;
     return generateUniformSilhouettePuzzle({
-      outer: svgPathToMultiPolygon(customSilhouette.path),
+      outer: svgPathToMultiPolygon(activeOuterPath),
       style: uniformStyle,
       pieceCount: count,
       seed,
       width: 1000,
       height: 700
     });
-  }, [style, customSilhouette, uniformStyle, count, seed]);
+  }, [style, customSilhouette, selectedStandardSilhouetteId, activeOuterPath, uniformStyle, count, seed]);
   const uniformPaths = useMemo(
     () => uniformPartition?.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)) ?? [],
     [uniformPartition]
@@ -196,7 +198,7 @@ export default function App() {
   return <main className="app-shell">
     <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><nav className="top-nav"><button className={view === "dashboard" ? "nav-active" : ""} onClick={() => setView("dashboard")}>Yönetim paneli</button><button className={view === "studio" ? "nav-active" : ""} onClick={() => setView("studio")}>Puzzle Studio</button></nav><button className="admin-launch" onClick={() => setShowTemplateCatalog(true)}>Şablon kataloğu</button><button className="admin-launch" onClick={() => setShowComposer(true)}>Kompozisyon</button><button className="admin-launch" onClick={() => setShowFigureAdmin(true)}>Figür kütüphanesi</button><span className="version">Admin Preview</span></header>
     {showFigureAdmin && <FigureLibraryAdmin onClose={() => setShowFigureAdmin(false)} /> }
-    {showTemplateCatalog && <TemplateCatalogPanel onClose={() => setShowTemplateCatalog(false)} onSelect={templateId => { const selected = fixedTemplates.find(item => item.id === templateId); setSelectedTemplateId(templateId); setArtworkMode(selected?.artworkOptions[0]?.mode ?? "full-figure"); setCustomSilhouette(null); setStyle("figural"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} onSelectInnerStyle={selected => { if (selected === "organic-amoeba" || selected === "organic-coral") { setCutStyle("organic"); setOrganicVariant(selected === "organic-amoeba" ? "amoeba" : "coral"); } else { setCutStyle(selected); } setStyle("organic"); setUseSharedEdgeEngine(true); setCustomSilhouette(null); setShowTemplateCatalog(false); setView("studio"); }} /> }
+    {showTemplateCatalog && <TemplateCatalogPanel onClose={() => setShowTemplateCatalog(false)} onSelect={templateId => { const selected = fixedTemplates.find(item => item.id === templateId); setSelectedTemplateId(templateId); setSelectedStandardSilhouetteId(null); setArtworkMode(selected?.artworkOptions[0]?.mode ?? "full-figure"); setCustomSilhouette(null); setStyle("figural"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} onSelectInnerStyle={selected => { if (selected === "organic-amoeba" || selected === "organic-coral") { setCutStyle("organic"); setOrganicVariant(selected === "organic-amoeba" ? "amoeba" : "coral"); } else { setCutStyle(selected); } setStyle("organic"); setUseSharedEdgeEngine(true); setCustomSilhouette(null); setShowTemplateCatalog(false); setView("studio"); }} onSelectStandardSilhouette={silhouetteId => { setSelectedStandardSilhouetteId(silhouetteId); setCustomSilhouette(null); if (style === "figural") setStyle("organic"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} /> }
     {showComposer && <TemplateComposer onClose={() => setShowComposer(false)} /> }
     {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} onOpenTests={() => setView("tests")} onOpenTemplates={() => setShowTemplateCatalog(true)} onOpenComposer={() => setShowComposer(true)} onOpenReferences={() => setView("references")} onOpenCompositeAnimal={() => setView("composite-animal")} /> : view === "tests" ? <AdminTestCenter onBack={() => setView("dashboard")} /> : view === "references" ? <ReferenceDesignGallery onBack={() => setView("dashboard")} /> : view === "composite-animal" ? <CompositeAnimalComposer onBack={() => setView("dashboard")} /> : <>
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
