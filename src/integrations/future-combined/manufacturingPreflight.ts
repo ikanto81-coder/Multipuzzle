@@ -1,4 +1,4 @@
-import { multiPolygonArea, type MultiPolygon } from "./figuralGeometry";
+import { multiPolygonArea, type MultiPolygon } from "../../../figuralGeometry";
 
 type Point2D = [number, number];
 
