@@ -4,6 +4,7 @@ import { validateCutPattern } from "./cutGeometry";
 import { generateMazeTopology } from "./mazeTopology";
 
 export type IndependentStyle = "organic" | "maze" | "dendrite" | "handcrafted";
+export type OrganicVariant = "amoeba" | "coral";
 type Poly = Point[];
 
 const clamp = (v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
@@ -25,13 +26,19 @@ function splitPolygon(poly:Poly,nx:number,ny:number,limit:number):[Poly,Poly]{
   return sides;
 }
 
-function organicCells(count:number,width:number,height:number,seed:number):Poly[]{
+function organicCells(count:number,width:number,height:number,seed:number,variant:OrganicVariant):Poly[]{
   const random=rnd(seed),cols=Math.ceil(Math.sqrt(count*width/height)),rows=Math.ceil(count/cols);
   const points:Point[]=Array.from({length:count},(_,i)=>{
     const c=i%cols,r=Math.floor(i/cols),cw=width/cols,ch=height/rows;
-    return {x:clamp((c+.5)*cw+(r%2)*cw*.35+(random()-.5)*cw*.16,1,width-1),y:clamp((r+.5)*ch+(random()-.5)*ch*.16,1,height-1)};
+    const wave = variant === "coral" ? Math.sin((r + 1) * 1.7 + seed * 0.013) * cw * 0.1 : 0;
+    const jitter = variant === "amoeba" ? 0.16 : 0.34;
+    return {
+      x: clamp((c + .5) * cw + (r % 2) * cw * .35 + wave + (random() - .5) * cw * jitter, 1, width - 1),
+      y: clamp((r + .5) * ch + (random() - .5) * ch * jitter, 1, height - 1)
+    };
   });
-  for(let pass=0;pass<3;pass++){
+  const relaxationPasses = variant === "amoeba" ? 4 : 1;
+  for(let pass=0;pass<relaxationPasses;pass++){
     const moved=points.map((a,i)=>{
       let poly=rectPoly(width,height);
       for(let j=0;j<points.length&&poly.length;j++){if(i===j)continue;const b=points[j],nx=b.x-a.x,ny=b.y-a.y,limit=(b.x*b.x+b.y*b.y-a.x*a.x-a.y*a.y)/2;poly=splitPolygon(poly,nx,ny,limit)[0];}
@@ -97,7 +104,7 @@ function dendriteCells(count:number,width:number,height:number,seed:number):Poly
   return regions;
 }
 
-function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:number,seed:number):CutPattern{
+function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:number,seed:number,organicVariant:OrganicVariant = "amoeba"):CutPattern{
   const edges:CutEdge[]=[],edgeMap=new Map<string,CutEdge>(),pieces:CutPiece[]=[];
   const q=(v:number)=>Number(v.toFixed(3)),vertexKey=(p:Point)=>`${q(p.x)},${q(p.y)}`;
   const edgeKey=(a:Point,b:Point)=>{const x=vertexKey(a),y=vertexKey(b);return x<y?`${x}|${y}`:`${y}|${x}`;};
@@ -140,10 +147,13 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
     edge.kind="organic";
     const dx=edge.b.x-edge.a.x,dy=edge.b.y-edge.a.y,length=Math.hypot(dx,dy);
     const hash=Array.from(edge.id).reduce((value,char)=>Math.imul(value^char.charCodeAt(0),16777619)>>>0,seed>>>0);
-    const sign=hash%2===0?1:-1,amplitude=Math.min(length*.045,Math.min(width,height)*.009)*sign;
+    const sign=hash%2===0?1:-1;
+    const amplitude=Math.min(length*(organicVariant === "amoeba" ? .045 : .065),Math.min(width,height)*.009)*sign;
     const nx=-dy/(length||1),ny=dx/(length||1);
-    edge.control1={x:q(edge.a.x+dx/3+nx*amplitude),y:q(edge.a.y+dy/3+ny*amplitude)};
-    edge.control2={x:q(edge.a.x+dx*2/3+nx*amplitude),y:q(edge.a.y+dy*2/3+ny*amplitude)};
+    const secondOffset = organicVariant === "coral" ? -amplitude * .72 : amplitude;
+    const firstOffset = organicVariant === "coral" ? amplitude * 1.18 : amplitude;
+    edge.control1={x:q(edge.a.x+dx/3+nx*firstOffset),y:q(edge.a.y+dy/3+ny*firstOffset)};
+    edge.control2={x:q(edge.a.x+dx*2/3+nx*secondOffset),y:q(edge.a.y+dy*2/3+ny*secondOffset)};
   }
   const lookup=new Map(edges.map(edge=>[edge.id,edge]));
   for(const piece of pieces){
@@ -160,10 +170,10 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
   return {width,height,rows:1,cols:pieces.length,style,pieces,edges};
 }
 
-export function generateIndependentCutPattern(style:IndependentStyle,count=80,seed=17,width=1000,height=700):CutPattern{
+export function generateIndependentCutPattern(style:IndependentStyle,count=80,seed=17,width=1000,height=700,organicVariant:OrganicVariant="amoeba"):CutPattern{
   const safe=Math.max(4,Math.min(400,Math.round(count)));
-  const polygons=style==="organic"?organicCells(safe,width,height,seed):style==="maze"?mazeCells(safe,width,height,seed):style==="dendrite"?dendriteCells(safe,width,height,seed):handcraftedCells(safe,width,height,seed);
-  const pattern = toCanonical(style,polygons,width,height,seed);
+  const polygons=style==="organic"?organicCells(safe,width,height,seed,organicVariant):style==="maze"?mazeCells(safe,width,height,seed):style==="dendrite"?dendriteCells(safe,width,height,seed):handcraftedCells(safe,width,height,seed);
+  const pattern = toCanonical(style,polygons,width,height,seed,organicVariant);
   if (style === "maze") pattern.mazeTopology = generateMazeTopology(Math.ceil(Math.sqrt(safe * width / height)), Math.ceil(safe / Math.ceil(Math.sqrt(safe * width / height))), seed);
   return pattern;
 }
