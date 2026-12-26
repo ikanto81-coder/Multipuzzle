@@ -16,5 +16,6 @@ describe("admin thematic puzzle package generation", () => {
     expect(result.pieces.some(piece => piece.kind === "inner-figure")).toBe(true);
     expect(result.pieces.some(piece => piece.kind === "filler")).toBe(true);
     expect(result.pieces.every(piece => piece.geometry.length > 0)).toBe(true);
+    expect(result.validation.valid).toBe(true);
   });
 });
