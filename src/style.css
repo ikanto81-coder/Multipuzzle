@@ -131,3 +131,14 @@ select{width:100%;border:1px solid #dcd8ce;border-radius:9px;padding:10px 12px;b
 .composer-footer button.secondary{background:#e8eee6;color:#2d4437}
 @media(max-width:850px){.composer-workspace{grid-template-columns:1fr}.composer-controls{max-height:none;grid-template-columns:repeat(2,minmax(0,1fr))}.composer-footer{align-items:flex-start;flex-direction:column}}
 @media(max-width:560px){.composer-panel{padding:12px}.composer-controls{grid-template-columns:1fr}.composer-footer>div{width:100%}.composer-footer button{flex:1}}
+
+.reference-gallery{padding-bottom:40px}
+.reference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.reference-card{min-width:0;overflow:hidden;border:1px solid #e5e1d8;border-radius:16px;background:#fbfaf7}
+.reference-art{aspect-ratio:10/7;background:#eee9df;padding:14px}
+.reference-art svg{display:block;width:100%;height:100%}
+.reference-copy{padding:16px 18px 18px}
+.reference-copy strong{display:block;font:700 14px Manrope;color:#34483d}
+.reference-copy p{font-size:11px;line-height:1.6;color:#777f75;margin:7px 0 0}
+@media(max-width:900px){.reference-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.reference-grid{grid-template-columns:1fr}}
