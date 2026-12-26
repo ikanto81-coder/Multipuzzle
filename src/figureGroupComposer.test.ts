@@ -13,7 +13,7 @@ describe("admin thematic puzzle package generation", () => {
     const result = generateFigureGroupPartition(group, 72, 17);
     expect(result.outer.length).toBeGreaterThan(0);
     expect(result.pieces.length).toBeGreaterThan(8);
-    expect(result.pieces.some(piece => piece.kind === "inner-figure")).toBe(true);
+    expect(result.pieces.filter(piece => piece.kind === "inner-figure").map(piece => piece.id)).toEqual(["saxophone", "electric-guitar", "piano"]);
     expect(result.pieces.some(piece => piece.kind === "filler")).toBe(true);
     expect(result.pieces.every(piece => piece.geometry.length > 0)).toBe(true);
     expect(result.validation.valid).toBe(true);
