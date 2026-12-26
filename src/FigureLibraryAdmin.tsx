@@ -21,6 +21,7 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
   const [groupManifest, setGroupManifest] = useState<FigureGroupManifest>(emptyGroupManifest);
   const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [groupName, setGroupName] = useState("");
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [groupDescription, setGroupDescription] = useState("");
   const [groupOuter, setGroupOuter] = useState("guitar");
   const [groupInner, setGroupInner] = useState<string[]>(["saxophone", "electric-guitar", "piano"]);
@@ -63,21 +64,64 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
 
   function addFigureGroup() {
     try {
-      const next = createFigureGroup(groupManifest, {
-        name: groupName, description: groupDescription,
-        outerSilhouetteId: groupOuter, innerFigureIds: groupInner
-      });
-      setGroupManifest(next);
-      const created = next.groups[next.groups.length - 1];
-      const generated = generateFigureGroupPartition(created, 72, 17);
+      let savedGroup;
+      if (editingGroupId) {
+        if (!groupName.trim()) throw new Error("Grup adı zorunludur.");
+        const nextId = groupName.toLowerCase().trim().replaceAll("ı", "i").replaceAll("ğ", "g")
+          .replaceAll("ü", "u").replaceAll("ş", "s").replaceAll("ö", "o").replaceAll("ç", "c")
+          .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (!nextId) throw new Error("Grup adı geçersiz.");
+        if (groupManifest.groups.some(group => group.id === nextId && group.id !== editingGroupId)) {
+          throw new Error("Bu grup adı başka bir kayıtta kullanılıyor.");
+        }
+        savedGroup = {
+          ...groupManifest.groups.find(group => group.id === editingGroupId)!,
+          id: nextId, name: groupName.trim(), description: groupDescription.trim(),
+          outerSilhouetteId: groupOuter, innerFigureIds: [...new Set(groupInner)],
+          updatedAt: new Date().toISOString()
+        };
+        const updated = { ...groupManifest, groups: groupManifest.groups.map(group =>
+          group.id === editingGroupId ? savedGroup : group
+        ) };
+        setGroupManifest(updated);
+        setEditingGroupId(null);
+      } else {
+        const updated = createFigureGroup(groupManifest, {
+          name: groupName, description: groupDescription,
+          outerSilhouetteId: groupOuter, innerFigureIds: groupInner
+        });
+        savedGroup = updated.groups[updated.groups.length - 1];
+        setGroupManifest(updated);
+      }
+      const generated = generateFigureGroupPartition(savedGroup, 72, 17);
       setGroupPackage(generated);
       setGroupName(""); setGroupDescription("");
       setGroupMessage(generated.validation.valid
-        ? "Puzzle grubu kaydedildi; iç figürler ve tamamlayıcı parçalar üretildi."
+        ? "Puzzle grubu kaydedildi; geometri yeniden üretildi ve kontrol edildi."
         : "Grup kaydedildi ancak geometri ön kontrolü başarısız: " + generated.validation.issues.join(" "));
     } catch (error) {
       setGroupMessage(error instanceof Error ? error.message : "Grup oluşturulamadı.");
     }
+  }
+
+  function editFigureGroup(groupId: string) {
+    const group = groupManifest.groups.find(item => item.id === groupId);
+    if (!group) return;
+    setEditingGroupId(group.id);
+    setGroupName(group.name); setGroupDescription(group.description);
+    setGroupOuter(group.outerSilhouetteId); setGroupInner([...group.innerFigureIds]);
+    setGroupPackage(generateFigureGroupPartition(group, 72, 17));
+    setGroupMessage(group.name + " düzenleme için açıldı.");
+  }
+
+  function deleteFigureGroup(groupId: string) {
+    const group = groupManifest.groups.find(item => item.id === groupId);
+    if (!group) return;
+    setGroupManifest(current => ({ ...current, groups: current.groups.filter(item => item.id !== groupId) }));
+    if (editingGroupId === groupId) {
+      setEditingGroupId(null); setGroupName(""); setGroupDescription(""); setGroupPackage(null);
+    }
+    setGroupMessage(group.name + " grubu silindi.");
   }
 
   function exportGroupPuzzle() {
@@ -237,11 +281,12 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
             {item.name}
           </label>)}
         </div>
-        <div className="figure-admin-actions"><button onClick={addFigureGroup}>Puzzle grubunu oluştur</button><button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button><button className="secondary" onClick={exportGroupPuzzle} disabled={!groupPackage || !groupPackage.validation.valid}>Son puzzle paketini indir</button></div>
+        <div className="figure-admin-actions"><button onClick={addFigureGroup}>{editingGroupId ? "Grup değişikliklerini kaydet" : "Puzzle grubunu oluştur"}</button>{editingGroupId && <button className="secondary" onClick={() => { setEditingGroupId(null); setGroupName(""); setGroupDescription(""); setGroupPackage(null); setGroupMessage("Yeni grup oluşturma moduna geçildi."); }}>Düzenlemeyi iptal et</button>}<button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button><button className="secondary" onClick={exportGroupPuzzle} disabled={!groupPackage || !groupPackage.validation.valid}>Son puzzle paketini indir</button></div>
         <p role="status">{groupMessage}</p>{groupPackage && <div className="figure-group-package"><strong>{groupPackage.pieces.length} parça üretildi</strong><span>{groupPackage.validation.valid ? "Geometri ön kontrolü geçti" : "Geometri ön kontrolü başarısız"}</span><small>Boşluk: {groupPackage.validation.gapArea.toFixed(2)} · Çakışma: {groupPackage.validation.overlapArea.toFixed(2)}</small></div>}
         <div className="figure-group-saved">{groupManifest.groups.map(group => <article key={group.id}>
           <strong>{group.name}</strong><span>Dış: {standardSilhouettes.find(item => item.id === group.outerSilhouetteId)?.name}</span>
           <small>İç figürler: {group.innerFigureIds.map(id => standardSilhouettes.find(item => item.id === id)?.name ?? id).join(", ")}</small>
+          <div className="figure-admin-actions"><button className="secondary" onClick={() => editFigureGroup(group.id)}>Aç / düzenle</button><button className="secondary" onClick={() => deleteFigureGroup(group.id)}>Sil</button></div>
         </article>)}</div>
       </section>
 
