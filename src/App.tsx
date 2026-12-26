@@ -106,12 +106,12 @@ export default function App() {
     const artworkMarkup = image
       ? `<g transform="translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)"><image href="${image}" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice"${clipAttribute}/></g>`
       : `<rect width="1000" height="700" fill="#e8e2d7"/>`;
-    const pieceLines = style === "figural"
+    const pieceLines = !showLines ? "" : style === "figural"
       ? figuralPaths.map(path => `<path d="${path}" fill="none" stroke="#34433d" stroke-width="2" fill-rule="evenodd"/>`).join("")
       : uniformPartition
         ? uniformPaths.map(path => `<path d="${path}" fill="none" stroke="#34433d" stroke-width="2" fill-rule="evenodd"/>`).join("")
         : (useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => `<path d="${piece.path}" fill="none" stroke="#34433d" stroke-width="2"/>`).join("");
-    const mazeOverlay = !uniformPartition && useSharedEdgeEngine && cutStyle === "maze"
+    const mazeOverlay = showLines && !uniformPartition && useSharedEdgeEngine && cutStyle === "maze"
       ? `<g fill="none" stroke="#b36b3d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${mazePassagePaths.map(path => `<path d="${path}"/>`).join("")}</g>`
       : "";
     const outer = silhouetteMode ? `<path d="${activeOuterPath}" fill="none" stroke="#263c35" stroke-width="5"/>` : "";
