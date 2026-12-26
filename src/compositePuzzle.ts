@@ -173,6 +173,28 @@ function pointInMultiPolygon(point: Coordinate, geometry: MultiPolygon): boolean
   });
 }
 
+function orientation(a: Coordinate, b: Coordinate, c: Coordinate): number {
+  const value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  return Math.abs(value) <= 1e-8 ? 0 : Math.sign(value);
+}
+
+function properSegmentIntersection(a: Coordinate, b: Coordinate, c: Coordinate, d: Coordinate): boolean {
+  const abC = orientation(a, b, c), abD = orientation(a, b, d);
+  const cdA = orientation(c, d, a), cdB = orientation(c, d, b);
+  return abC !== 0 && abD !== 0 && cdA !== 0 && cdB !== 0 && abC !== abD && cdA !== cdB;
+}
+
+function segmentLeavesSilhouette(a: Coordinate, b: Coordinate, outer: MultiPolygon): boolean {
+  const midpoint: Coordinate = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  if (!pointInMultiPolygon(midpoint, outer)) return true;
+  for (const polygon of outer) for (const ring of polygon) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      if (properSegmentIntersection(a, b, ring[i], ring[i + 1])) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Generation clips the style-cell partition to the silhouette once. Validation
  * avoids repeating boolean clipping, which can introduce numerical topology
@@ -190,10 +212,16 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
   }
   for (const piece of pieces) {
     const outside = piece.geometry.some(polygon =>
-      polygon.some(ring => ring.slice(0, -1).some(point => !pointInMultiPolygon(point, outer)))
+      polygon.some(ring => {
+        if (ring.slice(0, -1).some(point => !pointInMultiPolygon(point, outer))) return true;
+        for (let i = 0; i < ring.length - 1; i++) {
+          if (segmentLeavesSilhouette(ring[i], ring[i + 1], outer)) return true;
+        }
+        return false;
+      })
     );
     if (outside) {
-      issues.push(`Piece "${piece.id}" extends outside the outer silhouette.`);
+      issues.push(`Piece "${piece.id}" extends outside the outer silhouette or crosses a hole/boundary.`);
       break;
     }
   }
