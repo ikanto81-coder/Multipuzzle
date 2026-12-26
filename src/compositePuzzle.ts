@@ -1,3 +1,6 @@
+import { generateStyleCutPattern } from "./styleAdapters";
+import { resolveInnerStyle, type UniformInnerStyle } from "./puzzleDesign";
+import { svgPathToMultiPolygon } from "./figuralGeometry";
 import {
   clipToSilhouette,
   multiPolygonArea,
@@ -130,6 +133,42 @@ function auditCompositeSharedEdges(outer: MultiPolygon, pieces: CompositePiece[]
     }
   }
   return { edgeCount: edges.size, internalEdgeCount, boundaryEdgeCount, issues };
+}
+
+export type GeneratedCompositePuzzleInput = {
+  outer: MultiPolygon;
+  animalMotifs: AnimalMotifInput[];
+  fillerStyle: UniformInnerStyle;
+  pieceCount?: number;
+  seed?: number;
+  width?: number;
+  height?: number;
+  tolerance?: number;
+};
+
+/** Generate real filler cut cells with the selected engine, then compose animal motifs into the remaining domain. */
+export function generateCompositePuzzleFromStyle(input: GeneratedCompositePuzzleInput): CompositePuzzleResult {
+  const width = input.width ?? 1000;
+  const height = input.height ?? 700;
+  const pieceCount = input.pieceCount ?? 80;
+  const seed = input.seed ?? 17;
+  const resolved = resolveInnerStyle(input.fillerStyle);
+  const pattern = generateStyleCutPattern(
+    resolved.cutStyle,
+    pieceCount,
+    seed,
+    width,
+    height,
+    resolved.organicVariant ?? "amoeba"
+  );
+  const fillerCandidates = pattern.pieces.map(piece => svgPathToMultiPolygon(piece.path));
+  return composeAnimalFigurePuzzle({
+    outer: input.outer,
+    animalMotifs: input.animalMotifs,
+    fillerCandidates,
+    fillerStyle: input.fillerStyle,
+    tolerance: input.tolerance
+  });
 }
 
 const EPSILON = 1e-7;
