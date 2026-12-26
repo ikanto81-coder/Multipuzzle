@@ -231,9 +231,8 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
       try {
         overlapArea += intersectionArea(pieces[i].geometry, pieces[j].geometry);
       } catch {
-        // Some curved engine output is numerically non-simple for polygon-clipping.
-        // Leave this pair to the independent shared-edge/topology diagnostics;
-        // never convert a boolean-engine exception into a false overlap claim.
+        // An unmeasurable pair is an inconclusive preflight, never a pass.
+        issues.push(`Could not reliably measure intersection between "${pieces[i].id}" and "${pieces[j].id}".`);
       }
     }
   }
