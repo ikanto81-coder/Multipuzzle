@@ -42,6 +42,8 @@ See:
 - [Roadmap](docs/ROADMAP.md)
 
 ## Product rules
+- Multipuzzle Studio has no per-piece three-color rule. That constraint belongs only to a separately scoped future combined application.
+- Laser-machine file preparation and device-specific manufacturing rules are not part of this standalone product.
 - Uploaded photos and selected artwork never affect geometry generation.
 - Outer silhouette, inner geometry and artwork are separate assets joined by a fixed template manifest.
 - The outer silhouette is a real closed cut contour, not a decorative illustration.
@@ -61,7 +63,7 @@ See:
 - Four independent preview engines are available for Organic, Maze, Dendrite and Handcrafted; Voronoi and legacy styles remain supported.
 - The first reindeer figural preset generates six stylized North American animal-shaped pieces plus deterministic Voronoi filler, clipped to the outer silhouette.
 - Uploaded outer silhouettes have a separate extraction/review flow; artwork upload, scale, rotation and PNG/SVG/JSON export are separate from cut geometry.
-- The three-color-per-piece metadata rule is enforced; automatic artwork color segmentation is not yet implemented.
+- Per-piece paint-color limits and laser/manufacturing preparation are intentionally excluded from the standalone Multipuzzle Studio. Optional future combined-app adapters are isolated under `src/integrations/future-combined/` and are not loaded by the Studio.
 - Only the reindeer / North American wildlife preview bundle is populated. The other eight animal categories are taxonomy entries, not ready-made templates.
 - The fixed-template bundle remains preview-only until the static licensed catalog, machine-specific manufacturing checks, multi-template placement composer is available for the current reindeer bundle; choosing different template types and persistent admin workflow still require the broader fixed catalog and backend.
 - CI runs `npm ci`, tests, production build and a full dependency audit; the latest verified audit reported zero vulnerabilities.
