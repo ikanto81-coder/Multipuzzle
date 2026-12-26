@@ -10,9 +10,16 @@ const isHttpsUrl = (value: string) => {
   catch { return false; }
 };
 const emptyManifest: FigureManifest = { schemaVersion: 1, figures: [] };
+const emptyGroupManifest: FigureGroupManifest = { schemaVersion: 1, groups: [] };
 
 export default function FigureLibraryAdmin({ onClose }: { onClose: () => void }) {
   const [manifest, setManifest] = useState<FigureManifest>(emptyManifest);
+  const [groupManifest, setGroupManifest] = useState<FigureGroupManifest>(emptyGroupManifest);
+  const [groupName, setGroupName] = useState("");
+  const [groupDescription, setGroupDescription] = useState("");
+  const [groupOuter, setGroupOuter] = useState("guitar");
+  const [groupInner, setGroupInner] = useState<string[]>(["saxophone", "electric-guitar", "piano"]);
+  const [groupMessage, setGroupMessage] = useState("Yeni tematik puzzle paketi oluşturabilirsin.");
   const [drafts, setDrafts] = useState<DraftFigure[]>([]);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<(typeof figureCategories)[number]>("african");
@@ -33,6 +40,35 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
       .then((data: FigureManifest) => setManifest(data))
       .catch(() => setManifest(emptyManifest));
   }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("multipuzzle.figure-groups.v1", JSON.stringify(groupManifest)); }
+    catch { setGroupMessage("Tarayıcı depolaması dolu veya kullanılamıyor; grubu JSON olarak dışa aktar."); }
+  }, [groupManifest]);
+
+  function addFigureGroup() {
+    try {
+      const next = createFigureGroup(groupManifest, {
+        name: groupName, description: groupDescription,
+        outerSilhouetteId: groupOuter, innerFigureIds: groupInner
+      });
+      setGroupManifest(next);
+      setGroupName(""); setGroupDescription("");
+      setGroupMessage("Puzzle grubu kaydedildi. Dış siluet ve iç figür paketi hazırlandı.");
+    } catch (error) {
+      setGroupMessage(error instanceof Error ? error.message : "Grup oluşturulamadı.");
+    }
+  }
+
+  function exportGroups() {
+    const errors = validateFigureGroupManifest(groupManifest);
+    if (errors.length) { setGroupMessage(errors.join(" ")); return; }
+    const blob = new Blob([JSON.stringify(groupManifest, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "multipuzzle-figure-groups.json"; anchor.click();
+    URL.revokeObjectURL(url);
+  }
 
   function loadSvg(file?: File) {
     if (!file) return;
@@ -145,6 +181,31 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
         Bu ekran yerel katalog hazırlama prototipidir. Sunucu tarafı admin yetkilendirmesi ve kalıcı dosya yükleme servisi bağlı değildir; taslakları manifest olarak dışa aktarır.
       </div>
       <p>SVG figür ekle; kategori, kullanım rolü ve lisans kaydını oluştur. Güvenli SVG alt kümesi dışındaki öğeler reddedilir.</p>
+      <section className="figure-group-builder">
+        <div><span className="eyebrow">THEMATIC PUZZLE PACKS</span><h3>Tematik figür grupları</h3>
+          <p>Bir dış siluet seç; içine yerleşecek sabit figürleri belirle. Örneğin gitar dış silueti + saksafon, elektro gitar ve piyano iç figürleri.</p></div>
+        <div className="figure-admin-grid">
+          <label>Grup adı<input value={groupName} onChange={event => setGroupName(event.target.value)} placeholder="Müzik grubu"/></label>
+          <label>Açıklama<input value={groupDescription} onChange={event => setGroupDescription(event.target.value)} placeholder="Müzik aletleri temalı puzzle paketi"/></label>
+          <label>Dış siluet<select value={groupOuter} onChange={event => setGroupOuter(event.target.value)}>
+            {standardSilhouettes.map(item => <option key={item.id} value={item.id}>{item.name} · {standardSilhouetteGroups.find(group => group.id === item.group)?.label}</option>)}
+          </select></label>
+        </div>
+        <strong>İç parça figürleri</strong>
+        <div className="figure-group-options">
+          {standardSilhouettes.filter(item => item.id !== groupOuter).map(item => <label key={item.id}>
+            <input type="checkbox" checked={groupInner.includes(item.id)} onChange={event => setGroupInner(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))}/>
+            {item.name}
+          </label>)}
+        </div>
+        <div className="figure-admin-actions"><button onClick={addFigureGroup}>Puzzle grubunu oluştur</button><button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button></div>
+        <p role="status">{groupMessage}</p>
+        <div className="figure-group-saved">{groupManifest.groups.map(group => <article key={group.id}>
+          <strong>{group.name}</strong><span>Dış: {standardSilhouettes.find(item => item.id === group.outerSilhouetteId)?.name}</span>
+          <small>İç figürler: {group.innerFigureIds.map(id => standardSilhouettes.find(item => item.id === id)?.name ?? id).join(", ")}</small>
+        </article>)}</div>
+      </section>
+
       <div className="figure-admin-grid">
         <label>Figür adı<input value={name} onChange={event => setName(event.target.value)} placeholder="African elephant"/></label>
         <label>Kategori<select value={category} onChange={event => setCategory(event.target.value as typeof category)}>
