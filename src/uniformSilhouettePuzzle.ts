@@ -1,14 +1,12 @@
 import { generateStyleCellGeometry } from "./styleGeometry";
+import { auditCompositeSharedEdges, validateCompositePartition, type CompositePiece, type SharedEdgeAudit } from "./compositePuzzle";
 import type { UniformInnerStyle } from "./puzzleDesign";
 import {
   clipToSilhouette,
   multiPolygonArea,
-  validateFiguralPartition,
   type MultiPolygon,
   type PartitionValidation
 } from "./figuralGeometry";
-import type { CompositePiece, SharedEdgeAudit } from "./compositePuzzle";
-import { auditCompositeSharedEdges } from "./compositePuzzle";
 
 export type UniformSilhouettePuzzleInput = {
   outer: MultiPolygon;
@@ -24,7 +22,7 @@ export type UniformSilhouettePuzzleResult = {
   outer: MultiPolygon;
   style: UniformInnerStyle;
   pieces: CompositePiece[];
-  validation: PartitionValidation;
+  validation: ReturnType<typeof validateCompositePartition>;
   sharedEdges: SharedEdgeAudit;
   valid: boolean;
 };
@@ -58,7 +56,7 @@ export function generateUniformSilhouettePuzzle(input: UniformSilhouettePuzzleIn
       });
     });
   }
-  const validation = validateFiguralPartition(input.outer, pieces.map(piece => piece.geometry), tolerance);
+  const validation = validateCompositePartition(input.outer, pieces, tolerance);
   const sharedEdges = auditCompositeSharedEdges(input.outer, pieces);
   return {
     outer: input.outer,
@@ -66,6 +64,6 @@ export function generateUniformSilhouettePuzzle(input: UniformSilhouettePuzzleIn
     pieces,
     validation,
     sharedEdges,
-    valid: validation.valid && sharedEdges.issues.length === 0
+    valid: validation.valid
   };
 }
