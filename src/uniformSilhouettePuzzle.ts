@@ -5,7 +5,6 @@ import {
   clipToSilhouette,
   multiPolygonArea,
   type MultiPolygon,
-  type PartitionValidation
 } from "./figuralGeometry";
 
 export type UniformSilhouettePuzzleInput = {
