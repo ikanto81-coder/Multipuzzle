@@ -26,8 +26,6 @@ export type TemplateBundle = {
     noOverlaps: boolean;
     sharedEdges: boolean;
     artworkAlignment: boolean;
-    manufacturingPreflight: boolean;
-    paintColorBudget: boolean;
     licensesApproved: boolean;
   };
   status: BundleStatus;
