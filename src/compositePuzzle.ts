@@ -7,7 +7,6 @@ import {
   unionMotifs,
   validateFiguralPartition,
   type MultiPolygon,
-  type PartitionValidation
 } from "./figuralGeometry";
 
 export type OrganicVariant = "amoeba" | "coral";
@@ -58,11 +57,20 @@ export type CompositePuzzleResult = {
   pieces: CompositePiece[];
   mode: "mixed";
   fillerStyle: InnerPieceStyle;
-  validation: PartitionValidation;
+  validation: CompositeValidation;
   sharedEdges: SharedEdgeAudit;
   valid: boolean;
   motifOverlapArea: number;
   unfilledArea: number;
+};
+
+export type CompositeValidation = {
+  valid: boolean;
+  outerArea: number;
+  piecesArea: number;
+  gapArea: number;
+  overlapArea: number;
+  issues: string[];
 };
 
 type Coordinate = [number, number];
@@ -132,6 +140,25 @@ export function auditCompositeSharedEdges(outer: MultiPolygon, pieces: Composite
     }
   }
   return { edgeCount: edges.size, internalEdgeCount, boundaryEdgeCount, issues };
+}
+
+/**
+ * Validates a canonical polygon partition without unioning thousands of
+ * near-coincident cut vertices. Area conservation is paired with a full
+ * shared-edge ownership audit; unshared interior edges reject gaps/overlaps.
+ */
+export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
+  const outerArea = multiPolygonArea(outer);
+  const piecesArea = pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
+  const gapArea = Math.max(0, outerArea - piecesArea);
+  const overlapArea = Math.max(0, piecesArea - outerArea);
+  const sharedEdges = auditCompositeSharedEdges(outer, pieces);
+  const issues = [...sharedEdges.issues];
+  if (outerArea <= 1e-7) issues.push("Outer silhouette has no measurable area.");
+  if (Math.abs(piecesArea - outerArea) / Math.max(outerArea, 1) > tolerance) {
+    issues.push("Piece area does not match the selected outer silhouette area.");
+  }
+  return { valid: issues.length === 0, outerArea, piecesArea, gapArea, overlapArea, issues };
 }
 
 export type GeneratedCompositePuzzleInput = {
@@ -220,8 +247,8 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
     geometry: motif.geometry
   }));
   const pieces = [...motifPieces, ...fillerPieces];
-  const validation = validateFiguralPartition(input.outer, pieces.map(piece => piece.geometry), tolerance);
   const sharedEdges = auditCompositeSharedEdges(input.outer, pieces);
+  const validation = validateCompositePartition(input.outer, pieces, tolerance);
   const unfilledArea = validation.gapArea;
   return {
     outer: input.outer,
@@ -230,7 +257,7 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
     fillerStyle: input.fillerStyle,
     validation,
     sharedEdges,
-    valid: validation.valid && sharedEdges.issues.length === 0,
+    valid: validation.valid,
     motifOverlapArea,
     unfilledArea
   };
