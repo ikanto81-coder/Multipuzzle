@@ -104,6 +104,18 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
     }
   }
 
+  function previewFigureGroup(group: FigureGroup) {
+    try {
+      const generated = generateFigureGroupPartition(group, 72, 17);
+      setGroupPackage(generated);
+      setGroupMessage(generated.validation.valid
+        ? group.name + " grubu görsel olarak önizlemeye hazır."
+        : group.name + " grubu önizlendi ancak geometri kontrolü başarısız: " + generated.validation.issues.join(" "));
+    } catch (error) {
+      setGroupMessage(error instanceof Error ? error.message : "Grup önizlemesi oluşturulamadı.");
+    }
+  }
+
   function editFigureGroup(groupId: string) {
     const group = groupManifest.groups.find(item => item.id === groupId);
     if (!group) return;
@@ -282,11 +294,11 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
           </label>)}
         </div>
         <div className="figure-admin-actions"><button onClick={addFigureGroup}>{editingGroupId ? "Grup değişikliklerini kaydet" : "Puzzle grubunu oluştur"}</button>{editingGroupId && <button className="secondary" onClick={() => { setEditingGroupId(null); setGroupName(""); setGroupDescription(""); setGroupPackage(null); setGroupMessage("Yeni grup oluşturma moduna geçildi."); }}>Düzenlemeyi iptal et</button>}<button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button><button className="secondary" onClick={exportGroupPuzzle} disabled={!groupPackage || !groupPackage.validation.valid}>Son puzzle paketini indir</button></div>
-        <p role="status">{groupMessage}</p>{groupPackage && <div className="figure-group-package"><strong>{groupPackage.pieces.length} parça üretildi</strong><span>{groupPackage.validation.valid ? "Geometri ön kontrolü geçti" : "Geometri ön kontrolü başarısız"}</span><small>Boşluk: {groupPackage.validation.gapArea.toFixed(2)} · Çakışma: {groupPackage.validation.overlapArea.toFixed(2)}</small></div>}
+        <p role="status">{groupMessage}</p>{groupPackage && <div className="figure-group-package"><strong>{groupPackage.pieces.length} parça üretildi</strong><span>{groupPackage.validation.valid ? "Geometri ön kontrolü geçti" : "Geometri ön kontrolü başarısız"}</span><small>Boşluk: {groupPackage.validation.gapArea.toFixed(2)} · Çakışma: {groupPackage.validation.overlapArea.toFixed(2)}</small><svg className="figure-group-preview" viewBox="0 0 1000 700" role="img" aria-label={groupPackage.groupId + " tematik puzzle önizlemesi"}><path d={multiPolygonToSvgPath(groupPackage.outer)} fill="#f2efe8" fillRule="evenodd" stroke="#263c35" strokeWidth="5"/>{groupPackage.pieces.map(piece => <path key={piece.id} d={multiPolygonToSvgPath(piece.geometry)} fill={piece.kind === "inner-figure" ? "#d9e5d6" : "#f8f6ef"} fillRule="evenodd" stroke="#52665a" strokeWidth="2.2" strokeLinejoin="round"/>)}</svg></div>}
         <div className="figure-group-saved">{groupManifest.groups.map(group => <article key={group.id}>
           <strong>{group.name}</strong><span>Dış: {standardSilhouettes.find(item => item.id === group.outerSilhouetteId)?.name}</span>
           <small>İç figürler: {group.innerFigureIds.map(id => standardSilhouettes.find(item => item.id === id)?.name ?? id).join(", ")}</small>
-          <div className="figure-admin-actions"><button className="secondary" onClick={() => editFigureGroup(group.id)}>Aç / düzenle</button><button className="secondary" onClick={() => deleteFigureGroup(group.id)}>Sil</button></div>
+          <div className="figure-admin-actions"><button className="secondary" onClick={() => previewFigureGroup(group)}>Önizle</button><button className="secondary" onClick={() => editFigureGroup(group.id)}>Aç / düzenle</button><button className="secondary" onClick={() => deleteFigureGroup(group.id)}>Sil</button></div>
         </article>)}</div>
       </section>
 
