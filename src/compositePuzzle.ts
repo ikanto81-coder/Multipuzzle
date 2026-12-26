@@ -332,7 +332,7 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
     fillerStyle: input.fillerStyle,
     validation,
     sharedEdges,
-    valid: validation.valid && sharedEdges.issues.length === 0,
+    valid: validation.valid,
     motifOverlapArea,
     unfilledArea
   };
