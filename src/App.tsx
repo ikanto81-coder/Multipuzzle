@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import type { CutStyle } from "./cutGeometry";
+import type { OrganicVariant } from "./independentCutEngines";
 import { generateStyleCutPattern, validateStyleCutPattern } from "./styleAdapters";
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
@@ -36,6 +37,7 @@ export default function App() {
   const [style, setStyle] = useState<PuzzleStyle>("organic");
   const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(true);
   const [cutStyle, setCutStyle] = useState<CutStyle>("organic");
+  const [organicVariant, setOrganicVariant] = useState<OrganicVariant>("amoeba");
   const [count, setCount] = useState(80);
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export default function App() {
   const artwork = template.artworkOptions.find(item => item.mode === artworkMode) ?? template.artworkOptions[0];
   const geometry = useMemo(() => generatePuzzle(style === "figural" ? "voronoi" : style, count, seed), [style, count, seed]);
   const validation = useMemo(() => validateGeometry(geometry), [geometry]);
-  const cutPattern = useMemo(() => generateStyleCutPattern(cutStyle, count, seed, 1000, 700), [cutStyle, count, seed]);
+  const cutPattern = useMemo(() => generateStyleCutPattern(cutStyle, count, seed, 1000, 700, organicVariant), [cutStyle, count, seed, organicVariant]);
   const figuralPartition = useMemo(() => {
     if (style !== "figural") return null;
     const outer = customSilhouette ? svgPathToMultiPolygon(customSilhouette.path) : REINDEER_SILHOUETTE_GEOMETRY;
@@ -232,8 +234,15 @@ export default function App() {
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
           <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); setColorAudit(null); }}>
-            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Hücresel organik</option><option value="maze">Maze · Koridor labirenti</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
+            <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Akışkan organik hücreler</option><option value="maze">Maze · Koridor labirenti</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
           </select>
+          {cutStyle === "organic" && <>
+            <label className="field-label">Organic alt stili</label>
+            <select value={organicVariant} onChange={e => { setOrganicVariant(e.target.value as OrganicVariant); setColorAudit(null); }}>
+              <option value="amoeba">Amoeba · Yumuşak ve yuvarlak</option>
+              <option value="coral">Coral · Dallanan ve kıvrımlı</option>
+            </select>
+          </>}
           <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => { setUseSharedEdgeEngine(!useSharedEdgeEngine); setColorAudit(null); }}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
           <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini tekil ve komşularca paylaşılan organik eğrilere dönüştürür.</small>
         </div>}
