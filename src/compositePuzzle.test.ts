@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { composeAnimalFigurePuzzle } from "./compositePuzzle";
+import type { MultiPolygon } from "./figuralGeometry";
+
+const square: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
+const animalA: MultiPolygon = [[[[10, 10], [30, 10], [30, 30], [10, 30], [10, 10]]]];
+const animalB: MultiPolygon = [[[[65, 65], [85, 65], [85, 85], [65, 85], [65, 65]]]];
+const cells: MultiPolygon[] = [];
+for (let row = 0; row < 5; row++) {
+  for (let col = 0; col < 5; col++) {
+    const x = col * 20, y = row * 20;
+    cells.push([[[x, y], [x + 20, y], [x + 20, y + 20], [x, y + 20], [x, y]]]);
+  }
+}
+
+describe("composite animal figure puzzle", () => {
+  it("keeps animal silhouettes as real pieces and fills all remaining area", () => {
+    const result = composeAnimalFigurePuzzle({
+      outer: square,
+      animalMotifs: [
+        { id: "cat-1", label: "Kedi", geometry: animalA },
+        { id: "bird-1", label: "Kuş", geometry: animalB }
+      ],
+      fillerCandidates: cells,
+      fillerStyle: "organic-amoeba"
+    });
+
+    expect(result.pieces.filter(piece => piece.role === "animal-motif")).toHaveLength(2);
+    expect(result.pieces.find(piece => piece.id === "cat-1")?.style).toBe("figural");
+    expect(result.validation.valid).toBe(true);
+    expect(result.validation.gapArea).toBeCloseTo(0, 5);
+    expect(result.validation.overlapArea).toBeCloseTo(0, 5);
+  });
+
+  it("rejects overlapping animal figures instead of merging them into one overlay", () => {
+    const overlapping: MultiPolygon = [[[[20, 20], [40, 20], [40, 40], [20, 40], [20, 20]]]];
+    expect(() => composeAnimalFigurePuzzle({
+      outer: square,
+      animalMotifs: [
+        { id: "cat-1", label: "Kedi", geometry: animalA },
+        { id: "dog-1", label: "Köpek", geometry: overlapping }
+      ],
+      fillerCandidates: cells,
+      fillerStyle: "organic-coral"
+    })).toThrow(/overlap/);
+  });
+
+  it("rejects an animal motif that crosses the outer silhouette", () => {
+    const outside: MultiPolygon = [[[[-5, 10], [15, 10], [15, 30], [-5, 30], [-5, 10]]]];
+    expect(() => composeAnimalFigurePuzzle({
+      outer: square,
+      animalMotifs: [{ id: "cat-1", label: "Kedi", geometry: outside }],
+      fillerCandidates: cells,
+      fillerStyle: "voronoi"
+    })).toThrow(/fully inside/);
+  });
+});
