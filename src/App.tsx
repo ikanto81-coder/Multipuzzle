@@ -19,7 +19,6 @@ import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife"
 import { REINDEER_SILHOUETTE_PATH, REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
 import { multiPolygonToSvgPath, svgPathToMultiPolygon } from "./figuralGeometry";
 import { createGeometrySnapshot, serializeGeometrySnapshot } from "./geometrySnapshot";
-import { segmentArtworkByPiece } from "./artworkColorSegmentation";
 import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
 
 const styles: { id: PuzzleStyle; name: string; detail: string }[] = [
@@ -46,7 +45,6 @@ export default function App() {
   const [seed, setSeed] = useState(17);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const [colorAudit, setColorAudit] = useState<{ valid: boolean; pieces: Array<{ pieceId: string; sourceColorCount: number; palette: string[] }>; issues: string[] } | null>(null);
   const [customSilhouette, setCustomSilhouette] = useState<ExtractedSilhouette | null>(null);
   const activeOuterPath = customSilhouette?.path ?? REINDEER_SILHOUETTE_PATH;
   const [showLines, setShowLines] = useState(true);
@@ -163,65 +161,10 @@ export default function App() {
     image.src = svgUrl;
   }
 
-  async function analyzePhotoColors() {
-    if (!photo) return;
-    setColorAudit(null);
-    try {
-      const source = new Image();
-      source.src = photo;
-      await source.decode();
-      const width = 250, height = 175;
-      const imageCanvas = document.createElement("canvas");
-      imageCanvas.width = width; imageCanvas.height = height;
-      const imageContext = imageCanvas.getContext("2d", { willReadFrequently: true });
-      if (!imageContext) throw new Error("Görsel analiz tuvali başlatılamadı.");
-      const scale = Math.max(width / source.naturalWidth, height / source.naturalHeight);
-      imageContext.translate(width / 2, height / 2);
-      imageContext.rotate(artRotation * Math.PI / 180);
-      imageContext.scale(artScale / 100, artScale / 100);
-      imageContext.drawImage(source, -source.naturalWidth * scale / 2, -source.naturalHeight * scale / 2, source.naturalWidth * scale, source.naturalHeight * scale);
-      imageContext.setTransform(1, 0, 0, 1, 0, 0);
-      const pixels = imageContext.getImageData(0, 0, width, height);
-      const paths = style === "figural"
-        ? figuralPaths
-        : uniformPartition
-          ? uniformPaths
-          : (useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => piece.path);
-      if (!paths.length) throw new Error("Analiz edilecek puzzle parçası bulunamadı.");
-      const maskCanvas = document.createElement("canvas");
-      maskCanvas.width = width; maskCanvas.height = height;
-      const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
-      if (!maskContext) throw new Error("Parça maskesi tuvali başlatılamadı.");
-      const pieces: Array<{ pieceId: string; sourceColorCount: number; palette: string[] }> = [];
-      const issues: string[] = [];
-      for (let index = 0; index < paths.length; index++) {
-        maskContext.clearRect(0, 0, width, height);
-        maskContext.setTransform(width / 1000, 0, 0, height / 700, 0, 0);
-        maskContext.fill(new Path2D(paths[index]), "evenodd");
-        maskContext.setTransform(1, 0, 0, 1, 0, 0);
-        const maskPixels = maskContext.getImageData(0, 0, width, height).data;
-        const mask = new Uint8Array(width * height);
-        for (let pixel = 0; pixel < mask.length; pixel++) mask[pixel] = maskPixels[pixel * 4 + 3] > 0 ? 1 : 0;
-        const result = segmentArtworkByPiece(pixels, [{ pieceId: `piece-${index + 1}`, mask }]);
-        if (!result.valid || !result.pieces[0]) {
-          issues.push(...result.issues.map(issue => `Parça ${index + 1}: ${issue}`));
-          continue;
-        }
-        pieces.push({
-          pieceId: result.pieces[0].pieceId,
-          sourceColorCount: result.pieces[0].sourceColorCount,
-          palette: result.pieces[0].palette.map(color => color.hex)
-        });
-      }
-      setColorAudit({ valid: issues.length === 0 && pieces.length === paths.length, pieces, issues });
-    } catch (error) {
-      setColorAudit({ valid: false, pieces: [], issues: [error instanceof Error ? error.message : "Görsel renk analizi tamamlanamadı."] });
-    }
-  }
 
   function handlePhoto(file?: File) {
     if (!file) return;
-    setPhoto(null); setPhotoError(null); setColorAudit(null);
+    setPhoto(null); setPhotoError(null);
     const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
     if (!allowedTypes.has(file.type)) {
       setPhotoError("Yalnızca JPG, PNG veya WebP görsel yükleyebilirsin. SVG ve diğer dosya türleri kabul edilmez.");
@@ -239,7 +182,7 @@ export default function App() {
       const preview = new Image();
       preview.onload = () => {
         if (preview.width * preview.height > 40_000_000) { setPhotoError("Görsel 40 megapiksel sınırını aşıyor."); return; }
-        setPhoto(dataUrl); setColorAudit(null);
+        setPhoto(dataUrl);
       };
       preview.onerror = () => setPhotoError("Dosya geçerli bir görsel olarak çözümlenemedi.");
       preview.src = dataUrl;
@@ -258,66 +201,66 @@ export default function App() {
     <section className="workspace">
       <aside className="controls">
         <div className="section-heading"><span>01</span><h2>Kesim stili</h2></div>
-        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); setColorAudit(null); if (item.id === "figural") { setUseSharedEdgeEngine(false); } else { setCutStyle(item.id as CutStyle); setUseSharedEdgeEngine(true); } }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
+        <div className="style-grid">{styles.map(item => <button key={item.id} className={style === item.id ? "style-card selected" : "style-card"} onClick={() => { setStyle(item.id); if (item.id === "figural") { setUseSharedEdgeEngine(false); } else { setCutStyle(item.id as CutStyle); setUseSharedEdgeEngine(true); } }}><span className={`style-icon ${item.id}`}/><strong>{item.name}</strong><small>{item.detail}</small></button>)}</div>
         {style !== "figural" && <div className="engine-switch">
           <div className="section-heading"><span>01B</span><h2>Ortak kenar kesim motoru</h2></div>
           <label className="field-label">Kesim geometrisi</label>
-          <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); setColorAudit(null); }}>
+          <select value={cutStyle} onChange={e => { setCutStyle(e.target.value as CutStyle); setUseSharedEdgeEngine(true); }}>
             <option value="grid">Grid · Kare hücre</option><option value="voronoi">Voronoi · Organik eğrili hücreler</option><option value="angular">Angular · Zigzag</option><option value="classic">Classic · Klasik geçme</option><option value="organic">Organic · Akışkan organik hücreler</option><option value="maze">Maze · Koridor labirenti</option><option value="dendrite">Dendrite · Dallanan bölünme</option><option value="handcrafted">Handcrafted · Asimetrik</option>
           </select>
           {cutStyle === "organic" && <>
             <label className="field-label">Organic alt stili</label>
-            <select value={organicVariant} onChange={e => { setOrganicVariant(e.target.value as OrganicVariant); setColorAudit(null); }}>
+            <select value={organicVariant} onChange={e => { setOrganicVariant(e.target.value as OrganicVariant); }}>
               <option value="amoeba">Amoeba · Yumuşak ve yuvarlak</option>
               <option value="coral">Coral · Dallanan ve kıvrımlı</option>
             </select>
           </>}
-          <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => { setUseSharedEdgeEngine(!useSharedEdgeEngine); setColorAudit(null); }}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
+          <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => { setUseSharedEdgeEngine(!useSharedEdgeEngine); }}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
           <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Organic için Amoeba ve Coral alt profilleri bulunur. Siluet kırpma işlemleri eğri çizgiler uygulanmadan önce kanonik hücre geometrisi üzerinde yapılır.</small>
         </div>}
         {style !== "figural" && <div className="engine-switch">
           <div className="section-heading"><span>02</span><h2>Dış siluet</h2></div>
           <p className="engine-note">Kedi, köpek, at veya başka bir hayvan siluetini yükle. Seçtiğin tek iç kesim stili bu konturun tamamını doldurur.</p>
-          <SilhouetteImporter onUse={value => { setCustomSilhouette(value); setColorAudit(null); }}/>
-          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); setColorAudit(null); }}>Dikdörtgen çalışma alanına dön</button>}
+          <SilhouetteImporter onUse={value => { setCustomSilhouette(value); }}/>
+          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); }}>Dikdörtgen çalışma alanına dön</button>}
           {customSilhouette && !uniformStyle && <p className="validation-note">Bu kesim türü henüz özel siluet kırpmasını desteklemiyor. Organic, Voronoi, Maze, Dendrite veya Handcrafted seç.</p>}
         </div>}
 
         {style === "figural" ? <>
           <div className="section-heading"><span>02</span><h2>Dış siluet şablonu</h2></div>
           <label className="field-label">Hazır hayvan silueti</label>
-          <select value={selectedTemplateId} onChange={e => { setSelectedTemplateId(e.target.value); setColorAudit(null); }}>
+          <select value={selectedTemplateId} onChange={e => { setSelectedTemplateId(e.target.value); }}>
             {fixedTemplates.map(item => <option key={item.id} value={item.id}>{item.name} · {animalCategories.find(c => c.id === item.outerCategory)?.label}</option>)}
           </select>
           <div className="template-info"><strong>{customSilhouette ? "Yüklenen özel dış kontur" : `${template.name} dış konturu`}</strong><small>Bağımsız dış siluet katmanı · 1000 × 700</small></div>
-          <SilhouetteImporter onUse={value => { setCustomSilhouette(value); setColorAudit(null); }}/>
-          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); setColorAudit(null); }}>Hazır ren geyiği siluetine dön</button>}
+          <SilhouetteImporter onUse={value => { setCustomSilhouette(value); }}/>
+          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); }}>Hazır ren geyiği siluetine dön</button>}
 
           <div className="section-heading"><span>03</span><h2>İç parça teması</h2></div>
           <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu ilk örnek şablonun sabit iç tema kategorisi. Farklı kategori kombinasyonları, kendi geometrileri hazırlanıp doğrulandıkça kataloğa eklenecek.</small></div>
           <label className="field-label">Önizleme parça sayısı <b>{count}</b></label>
-          <input type="range" min="12" max="180" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); setColorAudit(null); }}/>
+          <input type="range" min="12" max="180" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); }}/>
 
           <div className="section-heading"><span>04</span><h2>Görsel katmanı</h2></div>
           <label className="field-label">Hazır görsel seçeneği</label>
-          <select value={artworkMode} onChange={e => { setArtworkMode(e.target.value as ArtworkMode); setColorAudit(null); }}>
+          <select value={artworkMode} onChange={e => { setArtworkMode(e.target.value as ArtworkMode); }}>
             <option value="thematic-fill">Dağ ve orman manzarası</option>
             <option value="full-figure">Tam ren geyiği görseli</option>
           </select>
           <label className="upload-box"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Kişisel fotoğraf yüklendi · değiştir" : "Kendi fotoğrafını yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
-          {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); setColorAudit(null); }}>Hazır görsele dön</button><button className="secondary" onClick={analyzePhotoColors}>Parça başına renk analizi</button>{colorAudit && <div className="template-status"><b>{colorAudit.valid ? "✓ Üç renk sınırı kontrol edildi" : "Kontrol gerekli"}</b><small>{colorAudit.pieces.length} parça analiz edildi</small>{colorAudit.pieces.slice(0, 12).map(piece => <span key={piece.pieceId}>{piece.pieceId}: {piece.palette.join(" · ")} ({piece.sourceColorCount} kaynak renk)</span>)}{colorAudit.issues.slice(0, 6).map((issue, index) => <small key={index}>{issue}</small>)}</div>}</>}
+          {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); }}>Hazır görsele dön</button></>}
           <div className="template-status"><b>Şablon hazırlık durumu</b><span>✓ Dış siluet dosyası hazır</span><span>✓ İki görsel katmanı hazır</span><span>{figuralPartition?.validation.valid ? `✓ ${figuralPartition.pieces.filter(piece => piece.kind === "animal-motif").length} hayvan biçimli iç parça · ${figuralPartition.sharedEdges.internalEdgeCount} ortak kenar` : "◷ İç geometri kontrol gerektiriyor"}</span><span>◷ Lazer üretim ön kontrolü bekliyor</span></div>
         </> : <>
           <div className="section-heading"><span>02</span><h2>Parça ayarları</h2></div>
-          <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); setColorAudit(null); }}/>
-          <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => { setSeed(Number(e.target.value)); setColorAudit(null); }}/>
+          <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); }}/>
+          <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => { setSeed(Number(e.target.value)); }}/>
           <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
           <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
-          {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); setColorAudit(null); }}>Fotoğrafı kaldır</button><button className="secondary" onClick={analyzePhotoColors}>Parça başına renk analizi</button>{colorAudit && <div className="template-status"><b>{colorAudit.valid ? "✓ Üç renk sınırı kontrol edildi" : "Kontrol gerekli"}</b><small>{colorAudit.pieces.length} parça analiz edildi</small>{colorAudit.pieces.slice(0, 12).map(piece => <span key={piece.pieceId}>{piece.pieceId}: {piece.palette.join(" · ")} ({piece.sourceColorCount} kaynak renk)</span>)}{colorAudit.issues.slice(0, 6).map((issue, index) => <small key={index}>{issue}</small>)}</div>}</>}
+          {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); }}>Fotoğrafı kaldır</button></>}
         </>}
         <div className="section-heading"><span>05</span><h2>Görsel ölçeği ve açısı</h2></div>
-        <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => { setArtScale(Number(e.target.value)); setColorAudit(null); }}/>
-        <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => { setArtRotation(Number(e.target.value)); setColorAudit(null); }}/>
+        <label className="field-label">Ölçek <b>{artScale}%</b></label><input type="range" min="60" max="180" step="5" value={artScale} onChange={e => { setArtScale(Number(e.target.value)); }}/>
+        <label className="field-label">Döndürme <b>{artRotation}°</b></label><input type="range" min="-180" max="180" step="5" value={artRotation} onChange={e => { setArtRotation(Number(e.target.value)); }}/>
         <label className="toggle"><input type="checkbox" checked={showLines} onChange={e => setShowLines(e.target.checked)}/> Parça çizgilerini göster</label>
         <div className="export-actions"><button onClick={exportSvg}>SVG dışa aktar</button><button className="secondary" onClick={exportPng}>PNG dışa aktar</button>{style === "figural" && <button className="secondary" disabled={!figuralPartition?.validation.valid || (figuralPartition?.sharedEdges.issues.length ?? 1) > 0} onClick={exportGeometrySnapshot}>Sürümlü geometri JSON</button>}<button className="secondary" onClick={() => download("multipuzzle.json", JSON.stringify({ ...(useSharedEdgeEngine ? cutPattern : geometry), mazeTopology: useSharedEdgeEngine && cutStyle === "maze" ? mazeTopology : null, template: style === "figural" ? { ...template, selectedOuterSilhouette: customSilhouette, innerPartition: figuralPartition } : null, uniformSilhouette: uniformPartition ? { outer: customSilhouette, style: uniformStyle, pieces: uniformPartition.pieces, validation: uniformPartition.validation, sharedEdges: uniformPartition.sharedEdges } : null, artwork: { source: photo ? "user-uploaded-not-embedded" : artwork.src, scale: artScale, rotation: artRotation } }, null, 2), "application/json")}>JSON</button></div>
       </aside>
