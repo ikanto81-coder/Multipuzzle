@@ -4,7 +4,7 @@ import {
   type FigureAsset, type FigureManifest, type SvgInspection
 } from "./figureLibrary";
 import { standardSilhouettes, standardSilhouetteGroups } from "./standardSilhouettes";
-import { createFigureGroup, validateFigureGroupManifest, type FigureGroupManifest } from "./figureGroups";
+import { createFigureGroup, validateFigureGroupManifest, type FigureGroupManifest, type FigureGroup } from "./figureGroups";
 import { generateFigureGroupPartition, type FigureGroupPartition } from "./figureGroupComposer";
 import { multiPolygonToSvgPath } from "./figuralGeometry";
 
@@ -64,7 +64,7 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
 
   function addFigureGroup() {
     try {
-      let savedGroup;
+      let savedGroup: FigureGroup;
       if (editingGroupId) {
         if (!groupName.trim()) throw new Error("Grup adı zorunludur.");
         const nextId = groupName.toLowerCase().trim().replaceAll("ı", "i").replaceAll("ğ", "g")
