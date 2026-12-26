@@ -91,6 +91,20 @@ describe("composite animal figure puzzle", () => {
   });
 
 
+  it("detects overlap and uncovered area even when summed piece area equals the board", () => {
+    const half: MultiPolygon = [[[[0, 0], [50, 0], [50, 100], [0, 100], [0, 0]]]];
+    const duplicatePieces = [0, 1].map(index => ({
+      id: `duplicate-${index}`, label: "Duplicate half", role: "filler" as const,
+      style: "voronoi" as const, geometry: half
+    }));
+    const result = validateCompositePartition(square, duplicatePieces);
+    expect(result.valid).toBe(false);
+    expect(result.gapArea).toBeCloseTo(5000);
+    expect(result.overlapArea).toBeCloseTo(5000);
+    expect(result.issues.some(issue => issue.toLowerCase().includes("overlap"))).toBe(true);
+    expect(result.issues.some(issue => issue.toLowerCase().includes("gap"))).toBe(true);
+  });
+
   it("rejects a piece edge that crosses an interior silhouette hole", () => {
     const holedOuter: MultiPolygon = [[[
       [0, 0], [100, 0], [100, 100], [0, 100], [0, 0]
