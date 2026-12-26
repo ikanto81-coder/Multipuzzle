@@ -3,9 +3,9 @@ import { animalCategories, fixedTemplates } from "./templateCatalog";
 import { generateStyleCellGeometry } from "./styleGeometry";
 import { multiPolygonToSvgPath } from "./figuralGeometry";
 import type { UniformInnerStyle } from "./puzzleDesign";
+import { innerStyleCatalog } from "./innerStyleCatalog";
 
 type Props = { onClose: () => void; onSelect: (templateId: string) => void };
-import { innerStyleCatalog } from "./innerStyleCatalog";
 
 export default function TemplateCatalogPanel({ onClose, onSelect }: Props) {
   const [axis, setAxis] = useState<"outer" | "inner">("outer");
