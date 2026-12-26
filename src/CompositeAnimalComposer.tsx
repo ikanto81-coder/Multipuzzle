@@ -4,7 +4,7 @@ import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife"
 import { REINDEER_SILHOUETTE_GEOMETRY, REINDEER_SILHOUETTE_PATH } from "./reindeerTemplate";
 import { multiPolygonToSvgPath } from "./figuralGeometry";
 import type { UniformInnerStyle } from "./puzzleDesign";
-import type { MultiPolygon } from "./figuralGeometry";
+import { transformMotifGeometry } from "./motifTransform";
 
 const STYLE_OPTIONS: Array<{ value: UniformInnerStyle; label: string }> = [
   { value: "organic-amoeba", label: "Organic · Amoeba" },
@@ -15,18 +15,6 @@ const STYLE_OPTIONS: Array<{ value: UniformInnerStyle; label: string }> = [
   { value: "handcrafted", label: "Handcrafted" }
 ];
 
-function transformMotif(geometry: MultiPolygon, transform: { x: number; y: number; scale: number; rotation: number }): MultiPolygon {
-  const points = geometry.flatMap(polygon => polygon.flatMap(ring => ring));
-  if (!points.length) return geometry;
-  const cx = (Math.min(...points.map(point => point[0])) + Math.max(...points.map(point => point[0]))) / 2;
-  const cy = (Math.min(...points.map(point => point[1])) + Math.max(...points.map(point => point[1]))) / 2;
-  const radians = transform.rotation * Math.PI / 180;
-  const cos = Math.cos(radians), sin = Math.sin(radians);
-  return geometry.map(polygon => polygon.map(ring => ring.map(([x, y]) => {
-    const sx = (x - cx) * transform.scale, sy = (y - cy) * transform.scale;
-    return [cx + transform.x + sx * cos - sy * sin, cy + transform.y + sx * sin + sy * cos] as [number, number];
-  })));
-}
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const anchor = document.createElement("a");
@@ -49,7 +37,7 @@ export default function CompositeAnimalComposer({ onBack }: { onBack: () => void
   );
   const [selectedMotifIds, setSelectedMotifIds] = useState<string[]>(() => motifs.map(piece => piece.id));
   const [motifTransforms, setMotifTransforms] = useState<Record<string, { x: number; y: number; scale: number; rotation: number }>>({});
-  const activeMotifs = motifs.filter(piece => selectedMotifIds.includes(piece.id)).map(piece => ({ ...piece, geometry: transformMotif(piece.geometry, motifTransforms[piece.id] ?? { x: 0, y: 0, scale: 1, rotation: 0 }) }));
+  const activeMotifs = motifs.filter(piece => selectedMotifIds.includes(piece.id)).map(piece => ({ ...piece, geometry: transformMotifGeometry(piece.geometry, motifTransforms[piece.id] ?? { x: 0, y: 0, scale: 1, rotation: 0 }) }));
   const composition = useMemo(() => generateCompositePuzzleFromStyle({
     outer: REINDEER_SILHOUETTE_GEOMETRY,
     animalMotifs: activeMotifs.map(piece => ({
