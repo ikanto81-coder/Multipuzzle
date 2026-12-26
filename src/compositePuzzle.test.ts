@@ -105,6 +105,22 @@ describe("composite animal figure puzzle", () => {
     expect(result.issues.some(issue => issue.toLowerCase().includes("gap"))).toBe(true);
   });
 
+
+  it("detects partial overlaps and the uncovered remainder without exact duplicate contours", () => {
+    const left: MultiPolygon = [[[[0, 0], [60, 0], [60, 100], [0, 100], [0, 0]]]];
+    const right: MultiPolygon = [[[[40, 0], [90, 0], [90, 100], [40, 100], [40, 0]]]];
+    const pieces = [left, right].map((geometry, index) => ({
+      id: `partial-${index}`, label: "Partial overlap", role: "filler" as const,
+      style: "voronoi" as const, geometry
+    }));
+    const result = validateCompositePartition(square, pieces);
+    expect(result.valid).toBe(false);
+    expect(result.overlapArea).toBeCloseTo(2000, 5);
+    expect(result.gapArea).toBeCloseTo(1000, 5);
+    expect(result.issues.some(issue => issue.toLowerCase().includes("overlap"))).toBe(true);
+    expect(result.issues.some(issue => issue.toLowerCase().includes("gap"))).toBe(true);
+  });
+
   it("rejects a piece edge that crosses an interior silhouette hole", () => {
     const holedOuter: MultiPolygon = [[[
       [0, 0], [100, 0], [100, 100], [0, 100], [0, 0]
