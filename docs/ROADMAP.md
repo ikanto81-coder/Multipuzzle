@@ -39,7 +39,8 @@
 - [ ] Stress-test shared-edge validation on arbitrary concave and holed composite pieces.
 - [x] Connect uniform-style silhouette selection and Organic subprofile selector to Puzzle Studio.
 - [x] Add a live reference gallery for Cat/Amoeba, Cat/Coral and animal-motif composite/Voronoi examples.
-- [ ] Add visual controls for positioning multiple animal motifs and selecting mixed filler regions.
+- [x] Add a composite animal Composer for selecting prepared animal motifs and choosing a single filler style.
+- [ ] Add drag/rotate/scale placement for each motif and explicit mixed-style region transitions.
 
 ## Phase 3 — fixed animal template library
 - [x] Define the three-layer template concept: outer silhouette, inner geometry and artwork.
