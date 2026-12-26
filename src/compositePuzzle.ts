@@ -1,6 +1,7 @@
 import { generateStyleCellGeometry } from "./styleGeometry";
 import type { UniformInnerStyle } from "./puzzleDesign";
 import {
+  clipToSilhouette,
   multiPolygonArea,
   subtractMotifs,
   unionMotifs,
