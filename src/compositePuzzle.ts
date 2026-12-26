@@ -319,6 +319,10 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
   const pieces = [...motifPieces, ...fillerPieces];
   const sharedEdges = auditCompositeSharedEdges(input.outer, pieces);
   const validation = validateCompositePartition(input.outer, pieces, tolerance);
+  if (sharedEdges.issues.length > 0) {
+    validation.valid = false;
+    validation.issues.push(...sharedEdges.issues.map(issue => `Shared-edge audit: ${issue}`));
+  }
   const unfilledArea = validation.gapArea;
   return {
     outer: input.outer,
@@ -327,7 +331,7 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
     fillerStyle: input.fillerStyle,
     validation,
     sharedEdges,
-    valid: validation.valid,
+    valid: validation.valid && sharedEdges.issues.length === 0,
     motifOverlapArea,
     unfilledArea
   };
