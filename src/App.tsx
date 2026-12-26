@@ -266,7 +266,14 @@ export default function App() {
             </select>
           </>}
           <button className={useSharedEdgeEngine ? "engine-toggle active" : "engine-toggle"} onClick={() => { setUseSharedEdgeEngine(!useSharedEdgeEngine); setColorAudit(null); }}>{useSharedEdgeEngine ? "Yeni kesim motoru aktif" : "Yeni kesim motorunu önizle"}</button>
-          <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Grid tabanlı stillere ek olarak Voronoi, düzensiz hücrelerini tekil ve komşularca paylaşılan organik eğrilere dönüştürür.</small>
+          <small className="engine-note">Bu motor, komşu parçaların ortak kenarını tek kez tanımlar. Organic için Amoeba ve Coral alt profilleri bulunur. Siluet kırpma işlemleri eğri çizgiler uygulanmadan önce kanonik hücre geometrisi üzerinde yapılır.</small>
+        </div>}
+        {style !== "figural" && <div className="engine-switch">
+          <div className="section-heading"><span>02</span><h2>Dış siluet</h2></div>
+          <p className="engine-note">Kedi, köpek, at veya başka bir hayvan siluetini yükle. Seçtiğin tek iç kesim stili bu konturun tamamını doldurur.</p>
+          <SilhouetteImporter onUse={value => { setCustomSilhouette(value); setColorAudit(null); }}/>
+          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); setColorAudit(null); }}>Dikdörtgen çalışma alanına dön</button>}
+          {customSilhouette && !uniformStyle && <p className="validation-note">Bu kesim türü henüz özel siluet kırpmasını desteklemiyor. Organic, Voronoi, Maze, Dendrite veya Handcrafted seç.</p>}
         </div>}
 
         {style === "figural" ? <>
