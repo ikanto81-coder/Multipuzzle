@@ -76,7 +76,7 @@ type Coordinate = [number, number];
 type EdgeRecord = { owners: string[]; directions: number[] };
 
 export function auditCompositeSharedEdges(outer: MultiPolygon, pieces: CompositePiece[]): SharedEdgeAudit {
-  const quantize = (value: number) => Number(value.toFixed(1));
+  const quantize = (value: number) => Number(value.toFixed(2));
   const pointKey = (point: Coordinate) => `${quantize(point[0])},${quantize(point[1])}`;
   const edgeKey = (a: Coordinate, b: Coordinate) => {
     const first = pointKey(a), second = pointKey(b);
@@ -102,7 +102,7 @@ export function auditCompositeSharedEdges(outer: MultiPolygon, pieces: Composite
           .filter((point, index, list) => index === 0 || pointKey(point) !== pointKey(list[index - 1]));
         for (let j = 0; j < chain.length - 1; j++) {
           const from = chain[j], to = chain[j + 1], key = edgeKey(from, to);
-          if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 0.1 || owned.has(key)) continue;
+          if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 0.01 || owned.has(key)) continue;
           owned.add(key);
           const record = edges.get(key) ?? { owners: [], directions: [] };
           record.owners.push(piece.id);
