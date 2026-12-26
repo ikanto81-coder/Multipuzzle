@@ -9,7 +9,7 @@ const cells: MultiPolygon[] = [];
 for (let row = 0; row < 5; row++) {
   for (let col = 0; col < 5; col++) {
     const x = col * 20, y = row * 20;
-    cells.push([[[x, y], [x + 20, y], [x + 20, y + 20], [x, y + 20], [x, y]]]);
+    cells.push([[[[x, y], [x + 20, y], [x + 20, y + 20], [x, y + 20], [x, y]]]]);
   }
 }
 
