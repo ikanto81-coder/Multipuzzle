@@ -4,6 +4,7 @@ import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife"
 import { REINDEER_SILHOUETTE_GEOMETRY, REINDEER_SILHOUETTE_PATH } from "./reindeerTemplate";
 import { multiPolygonToSvgPath } from "./figuralGeometry";
 import type { UniformInnerStyle } from "./puzzleDesign";
+import type { MultiPolygon } from "./figuralGeometry";
 
 const STYLE_OPTIONS: Array<{ value: UniformInnerStyle; label: string }> = [
   { value: "organic-amoeba", label: "Organic · Amoeba" },
@@ -14,6 +15,18 @@ const STYLE_OPTIONS: Array<{ value: UniformInnerStyle; label: string }> = [
   { value: "handcrafted", label: "Handcrafted" }
 ];
 
+function transformMotif(geometry: MultiPolygon, transform: { x: number; y: number; scale: number; rotation: number }): MultiPolygon {
+  const points = geometry.flatMap(polygon => polygon.flatMap(ring => ring));
+  if (!points.length) return geometry;
+  const cx = (Math.min(...points.map(point => point[0])) + Math.max(...points.map(point => point[0]))) / 2;
+  const cy = (Math.min(...points.map(point => point[1])) + Math.max(...points.map(point => point[1]))) / 2;
+  const radians = transform.rotation * Math.PI / 180;
+  const cos = Math.cos(radians), sin = Math.sin(radians);
+  return geometry.map(polygon => polygon.map(ring => ring.map(([x, y]) => {
+    const sx = (x - cx) * transform.scale, sy = (y - cy) * transform.scale;
+    return [cx + transform.x + sx * cos - sy * sin, cy + transform.y + sx * sin + sy * cos] as [number, number];
+  })));
+}
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const anchor = document.createElement("a");
@@ -35,7 +48,8 @@ export default function CompositeAnimalComposer({ onBack }: { onBack: () => void
     [prepared]
   );
   const [selectedMotifIds, setSelectedMotifIds] = useState<string[]>(() => motifs.map(piece => piece.id));
-  const activeMotifs = motifs.filter(piece => selectedMotifIds.includes(piece.id));
+  const [motifTransforms, setMotifTransforms] = useState<Record<string, { x: number; y: number; scale: number; rotation: number }>>({});
+  const activeMotifs = motifs.filter(piece => selectedMotifIds.includes(piece.id)).map(piece => ({ ...piece, geometry: transformMotif(piece.geometry, motifTransforms[piece.id] ?? { x: 0, y: 0, scale: 1, rotation: 0 }) }));
   const composition = useMemo(() => generateCompositePuzzleFromStyle({
     outer: REINDEER_SILHOUETTE_GEOMETRY,
     animalMotifs: activeMotifs.map(piece => ({
@@ -53,6 +67,10 @@ export default function CompositeAnimalComposer({ onBack }: { onBack: () => void
     ...piece,
     path: multiPolygonToSvgPath(piece.geometry)
   })), [composition]);
+
+  function updateMotifTransform(id: string, patch: Partial<{ x: number; y: number; scale: number; rotation: number }>) {
+    setMotifTransforms(current => ({ ...current, [id]: { x: 0, y: 0, scale: 1, rotation: 0, ...current[id], ...patch } }));
+  }
 
   function toggleMotif(id: string, checked: boolean) {
     setSelectedMotifIds(current => {
@@ -98,7 +116,18 @@ export default function CompositeAnimalComposer({ onBack }: { onBack: () => void
         <input type="range" min="24" max="160" step="4" value={pieceCount} onChange={event => setPieceCount(Number(event.target.value))}/>
         <div className="section-heading"><span>02</span><h2>Hayvan figürlü parçalar</h2></div>
         <p className="engine-note">Her hayvan ayrı bir kesim parçası olarak kalır. En az bir figür seçili olmalıdır.</p>
-        <div className="composite-motif-list">{motifs.map(piece => <label key={piece.id}><input type="checkbox" checked={selectedMotifIds.includes(piece.id)} onChange={event => toggleMotif(piece.id, event.target.checked)}/><span>{piece.label}</span></label>)}</div>
+        <div className="composite-motif-list">{motifs.map(piece => {
+          const transform = motifTransforms[piece.id] ?? { x: 0, y: 0, scale: 1, rotation: 0 };
+          return <article className="composite-motif-editor" key={piece.id}>
+            <label><input type="checkbox" checked={selectedMotifIds.includes(piece.id)} onChange={event => toggleMotif(piece.id, event.target.checked)}/><span>{piece.label}</span></label>
+            {selectedMotifIds.includes(piece.id) && <div className="composite-motif-transform">
+              <label>Yatay konum <b>{transform.x}px</b><input type="range" min="-180" max="180" step="2" value={transform.x} onChange={event => updateMotifTransform(piece.id, {x:Number(event.target.value)})}/></label>
+              <label>Dikey konum <b>{transform.y}px</b><input type="range" min="-140" max="140" step="2" value={transform.y} onChange={event => updateMotifTransform(piece.id, {y:Number(event.target.value)})}/></label>
+              <label>Ölçek <b>{Math.round(transform.scale*100)}%</b><input type="range" min=".5" max="1.5" step=".05" value={transform.scale} onChange={event => updateMotifTransform(piece.id, {scale:Number(event.target.value)})}/></label>
+              <label>Döndürme <b>{transform.rotation}°</b><input type="range" min="-180" max="180" step="5" value={transform.rotation} onChange={event => updateMotifTransform(piece.id, {rotation:Number(event.target.value)})}/></label>
+            </div>}
+          </article>;
+        })}</div>
         <div className="export-actions"><button onClick={exportSvg} disabled={!composition.valid}>SVG dışa aktar</button><button className="secondary" onClick={exportJson} disabled={!composition.valid}>JSON</button></div>
       </aside>
       <section className="preview-panel composite-preview">
