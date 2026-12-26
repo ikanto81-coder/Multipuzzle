@@ -5,6 +5,7 @@ import {
   multiPolygonArea,
   subtractMotifs,
   unionMotifs,
+  validateFiguralPartition,
   type MultiPolygon,
 } from "./figuralGeometry";
 
@@ -201,15 +202,19 @@ function segmentLeavesSilhouette(a: Coordinate, b: Coordinate, outer: MultiPolyg
  * noise on already-clipped curved rings.
  */
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
-  const outerArea = multiPolygonArea(outer);
-  const piecesArea = pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
-  const gapArea = Math.max(0, outerArea - piecesArea);
-  const overlapArea = Math.max(0, piecesArea - outerArea);
   const issues: string[] = [];
+  const outerArea = multiPolygonArea(outer);
+  const pieceGeometries = pieces.map(piece => piece.geometry);
+  const partition = validateFiguralPartition(outer, pieceGeometries, tolerance);
+  issues.push(...partition.issues);
+
   if (outerArea <= EPSILON) issues.push("Outer silhouette has no measurable area.");
-  if (pieces.some(piece => multiPolygonArea(piece.geometry) <= EPSILON)) {
-    issues.push("One or more composite pieces are empty or degenerate.");
+  if (pieces.some(piece => !piece.id.trim() || multiPolygonArea(piece.geometry) <= EPSILON)) {
+    issues.push("One or more composite pieces are empty, unnamed or degenerate.");
   }
+
+  // A union/area check alone cannot detect every invalid cut contour. Keep the
+  // explicit segment-vs-silhouette test for holes and concave boundary crossings.
   for (const piece of pieces) {
     const outside = piece.geometry.some(polygon =>
       polygon.some(ring => {
@@ -222,13 +227,17 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
     );
     if (outside) {
       issues.push(`Piece "${piece.id}" extends outside the outer silhouette or crosses a hole/boundary.`);
-      break;
     }
   }
-  if (Math.abs(piecesArea - outerArea) / Math.max(outerArea, 1) > tolerance) {
-    issues.push("Piece area does not match the selected outer silhouette area.");
-  }
-  return { valid: issues.length === 0, outerArea, piecesArea, gapArea, overlapArea, issues };
+
+  return {
+    valid: issues.length === 0,
+    outerArea,
+    piecesArea: partition.piecesArea,
+    gapArea: partition.gapArea,
+    overlapArea: partition.overlapArea,
+    issues: [...new Set(issues)]
+  };
 }
 
 export type GeneratedCompositePuzzleInput = {
