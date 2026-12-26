@@ -39,7 +39,7 @@ Every bundle stores:
 - artwork option IDs, source assets, mode and exact crop/fit transforms;
 - canonical canvas dimensions and aspect ratio;
 - minimum feature width, bridge width and piece-area constraints;
-- validation status for contour validity, coverage, gaps, overlaps, connectivity and artwork alignment;
+- validation status for contour validity, coverage, gaps, overlaps, connectivity, artwork alignment and asset licensing;
 - provenance and license metadata for each silhouette and artwork asset.
 
 ## Catalog rules
@@ -56,7 +56,7 @@ Every bundle stores:
 1. Create and normalize an outer silhouette.
 2. Prepare the inner puzzle partition to fill that exact silhouette.
 3. Create thematic-fill and/or full-figure artwork options at the same canonical dimensions.
-4. Validate geometry, topology, manufacturing constraints and artwork fit.
+4. Validate geometry, topology, artwork fit and asset provenance/license.
 5. Store the bundle manifest and assets in the fixed catalog.
 6. Expose the bundle to the user only after all required validation passes.
 
@@ -78,7 +78,7 @@ The repository now contains the first reindeer outer-silhouette SVG, a mountain/
 
 **Current geometry implementation:** the reindeer preview now uses six separate stylized North American animal motif pieces (mountain goat, bighorn sheep, grizzly bear, mountain lion, elk and lynx), with the remaining silhouette area filled by deterministic Voronoi pieces. The default preset uses a fixed seed and piece target; uploaded outer silhouettes are parsed separately and can be used with the same inner motif family. The generator checks area coverage, connected components, motif overlap and reciprocal shared-edge ownership.
 
-**Release limitation:** the generated geometry is still a deterministic preview preset, not yet a persisted, hand-curated static bundle. It has not passed machine-specific kerf/bridge/feature validation, paint-color limits or a complete laser-cut manufacturing review. The nine-category catalog is not populated with validated bundles. Keep the template marked preview-only until those gates and the static asset manifest are complete.
+**Release limitation:** the generated geometry is still a deterministic preview preset, not yet a persisted, hand-curated static bundle. It is not yet persisted as a reviewed static bundle, and its complete topology, artwork alignment and asset-license review remain outstanding. Machine-specific kerf/bridge checks and per-piece paint-color limits are outside the standalone Multipuzzle scope. The nine-category catalog is not populated with validated bundles. Keep the template marked preview-only until the standalone geometry, artwork, provenance and static-asset gates are complete.
 
 
 ## Multi-style template composition
