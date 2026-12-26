@@ -5,7 +5,6 @@ import {
   multiPolygonArea,
   subtractMotifs,
   unionMotifs,
-  validateFiguralPartition,
   type MultiPolygon,
 } from "./figuralGeometry";
 
@@ -143,21 +142,33 @@ export function auditCompositeSharedEdges(outer: MultiPolygon, pieces: Composite
 }
 
 /**
- * Validates a clipped composite partition with polygon boolean operations.
- * The edge audit remains an independent diagnostic: clipping may subdivide
- * coincident boundaries into numerically different segments, so raw vertex
- * identity must not override the robust union/gap/overlap geometry check.
+ * Validates the composite partition without unioning thousands of clipped
+ * rings. The generator clips a disjoint style-cell partition to the remainder;
+ * validate area conservation and ensure every output piece stays inside the
+ * outer contour. Shared-edge diagnostics are reported separately.
  */
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
-  const partition = validateFiguralPartition(outer, pieces.map(piece => piece.geometry), tolerance);
-  return {
-    valid: partition.valid,
-    outerArea: partition.outerArea,
-    piecesArea: partition.piecesArea,
-    gapArea: partition.gapArea,
-    overlapArea: partition.overlapArea,
-    issues: partition.issues
-  };
+  const outerArea = multiPolygonArea(outer);
+  const piecesArea = pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
+  const gapArea = Math.max(0, outerArea - piecesArea);
+  const overlapArea = Math.max(0, piecesArea - outerArea);
+  const issues: string[] = [];
+  if (outerArea <= EPSILON) issues.push("Outer silhouette has no measurable area.");
+  if (pieces.some(piece => multiPolygonArea(piece.geometry) <= EPSILON)) {
+    issues.push("One or more composite pieces are empty or degenerate.");
+  }
+  for (const piece of pieces) {
+    const clippedArea = multiPolygonArea(clipToSilhouette(piece.geometry, outer));
+    const pieceArea = multiPolygonArea(piece.geometry);
+    if (Math.abs(pieceArea - clippedArea) / Math.max(pieceArea, 1) > tolerance) {
+      issues.push(`Piece "${piece.id}" extends outside the outer silhouette.`);
+      break;
+    }
+  }
+  if (Math.abs(piecesArea - outerArea) / Math.max(outerArea, 1) > tolerance) {
+    issues.push("Piece area does not match the selected outer silhouette area.");
+  }
+  return { valid: issues.length === 0, outerArea, piecesArea, gapArea, overlapArea, issues };
 }
 
 export type GeneratedCompositePuzzleInput = {
