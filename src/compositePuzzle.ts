@@ -3,6 +3,7 @@ import type { UniformInnerStyle } from "./puzzleDesign";
 import {
   clipToSilhouette,
   multiPolygonArea,
+  intersectionArea,
   subtractMotifs,
   unionMotifs,
   type MultiPolygon,
@@ -211,13 +212,26 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
     issues.push("One or more composite pieces are empty, unnamed or degenerate.");
   }
 
-  // Exact duplicate contours are a deterministic overlap regression guard.
-  // General curved-cell overlap is still checked by the dedicated topology
-  // audit; this area check deliberately avoids unstable boolean unions.
+  // Pairwise boolean intersections detect partial as well as exact duplicate
+  // overlaps. Bounding-box rejection keeps the expensive clipping calls focused.
+  const bounds = (geometry: MultiPolygon) => {
+    const points = geometry.flatMap(polygon => polygon.flatMap(ring => ring));
+    return points.length ? {
+      minX: Math.min(...points.map(point => point[0])),
+      minY: Math.min(...points.map(point => point[1])),
+      maxX: Math.max(...points.map(point => point[0])),
+      maxY: Math.max(...points.map(point => point[1]))
+    } : null;
+  };
+  const pieceBounds = pieces.map(piece => bounds(piece.geometry));
   for (let i = 0; i < pieces.length; i++) {
     for (let j = i + 1; j < pieces.length; j++) {
-      if (JSON.stringify(pieces[i].geometry) === JSON.stringify(pieces[j].geometry)) {
-        overlapArea += Math.min(multiPolygonArea(pieces[i].geometry), multiPolygonArea(pieces[j].geometry));
+      const a = pieceBounds[i], b = pieceBounds[j];
+      if (!a || !b || a.maxX <= b.minX || b.maxX <= a.minX || a.maxY <= b.minY || b.maxY <= a.minY) continue;
+      try {
+        overlapArea += intersectionArea(pieces[i].geometry, pieces[j].geometry);
+      } catch {
+        issues.push(`Could not robustly evaluate overlap between "${pieces[i].id}" and "${pieces[j].id}".`);
       }
     }
   }
@@ -330,11 +344,8 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
   const pieces = [...motifPieces, ...fillerPieces];
   const sharedEdges = auditCompositeSharedEdges(input.outer, pieces);
   const validation = validateCompositePartition(input.outer, pieces, tolerance);
-  // Shared-edge matching is a tolerance-based diagnostic over floating-point
-  // boolean-clip output. Keep its findings visible, but do not let endpoint
-  // quantization alone invalidate a partition that passed area and containment
-  // validation. Manufacturing export must still require a dedicated topology
-  // preflight with machine-specific tolerances.
+  // Shared-edge matching remains a strict diagnostic; machine-specific tolerances
+  // and kerf compensation remain separate manufacturing integration gates.
   const unfilledArea = validation.gapArea;
   return {
     outer: input.outer,
