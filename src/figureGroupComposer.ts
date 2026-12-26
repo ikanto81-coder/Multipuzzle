@@ -59,6 +59,7 @@ export function generateFigureGroupPartition(group: FigureGroup, count = 72, see
       motifs.push({ id, label: definition.name, geometry: clipped, kind: "inner-figure" });
     }
   });
+  if (motifs.length !== group.innerFigureIds.length) throw new Error("Seçilen iç figürlerin tamamı dış siluete yerleşemedi; grup geometrisini yeniden düzenleyin.");
   const motifUnion = unionMotifs(outer, clippedMotifs);
   const remainder = subtractMotifs(outer, motifUnion);
   const fillerCount = Math.max(8, Math.round(count) - motifs.length);
