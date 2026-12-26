@@ -47,12 +47,13 @@ export default function App() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [customSilhouette, setCustomSilhouette] = useState<ExtractedSilhouette | null>(null);
-  const activeOuterPath = customSilhouette?.path ?? (style === "figural" ? getTemplateSilhouettePath(selectedTemplateId) : REINDEER_SILHOUETTE_PATH);
+
   const [showLines, setShowLines] = useState(true);
   const [artScale, setArtScale] = useState(100);
   const [artRotation, setArtRotation] = useState(0);
   const [artworkMode, setArtworkMode] = useState<ArtworkMode>("thematic-fill");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(fixedTemplates[0].id);
+  const activeOuterPath = customSilhouette?.path ?? (style === "figural" ? getTemplateSilhouettePath(selectedTemplateId) : REINDEER_SILHOUETTE_PATH);
   const template = fixedTemplates.find(item => item.id === selectedTemplateId) ?? fixedTemplates[0];
   const artwork = template.artworkOptions.find(item => item.mode === artworkMode) ?? template.artworkOptions[0];
   const geometry = useMemo(() => generatePuzzle(style === "figural" ? "voronoi" : style, count, seed), [style, count, seed]);
@@ -238,7 +239,7 @@ export default function App() {
           {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); }}>Hazır şablon siluetine dön</button>}
 
           <div className="section-heading"><span>03</span><h2>İç parça teması</h2></div>
-          <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu ilk örnek şablonun sabit iç tema kategorisi. Farklı kategori kombinasyonları, kendi geometrileri hazırlanıp doğrulandıkça kataloğa eklenecek.</small></div>
+          <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu şablonun sabit tema kategorisi. İç figür geometrileri ayrı doğrulama aşamasındadır.</small></div>
           <label className="field-label">Önizleme parça sayısı <b>{count}</b></label>
           <input type="range" min="12" max="180" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); }}/>
 
@@ -246,7 +247,7 @@ export default function App() {
           <label className="field-label">Hazır görsel seçeneği</label>
           <select value={artworkMode} onChange={e => { setArtworkMode(e.target.value as ArtworkMode); }}>
             <option value="thematic-fill">Tema görseli</option>
-            <option value="full-figure">Tam ren geyiği görseli</option>
+            <option value="full-figure">Tam figür görseli</option>
           </select>
           <label className="upload-box"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Kişisel fotoğraf yüklendi · değiştir" : "Kendi fotoğrafını yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
           {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); }}>Hazır görsele dön</button></>}
