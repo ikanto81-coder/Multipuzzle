@@ -65,7 +65,7 @@ See:
 - Uploaded outer silhouettes have a separate extraction/review flow; artwork upload, scale, rotation and PNG/SVG/JSON export are separate from cut geometry.
 - Per-piece paint-color limits and laser/manufacturing preparation are intentionally excluded from the standalone Multipuzzle Studio. Optional future combined-app adapters are isolated under `src/integrations/future-combined/` and are not loaded by the Studio.
 - Only the reindeer / North American wildlife preview bundle is populated. The other eight animal categories are taxonomy entries, not ready-made templates.
-- The fixed-template bundle remains preview-only until the static licensed catalog, machine-specific manufacturing checks, multi-template placement composer is available for the current reindeer bundle; choosing different template types and persistent admin workflow still require the broader fixed catalog and backend.
+- The fixed-template bundle remains preview-only until its geometry is persisted as a reviewed versioned asset and its topology, artwork alignment and licenses are validated. The standalone product does not require laser-machine preflight or per-piece paint-color budgets. Different template types and server-side persistence remain separate catalog/backend work.
 - CI runs `npm ci`, tests, production build and a full dependency audit; the latest verified audit reported zero vulnerabilities.
 
 ## Development
