@@ -69,7 +69,7 @@ export default function CompositeAnimalComposer({ onBack }: { onBack: () => void
   })), [composition]);
 
   function updateMotifTransform(id: string, patch: Partial<{ x: number; y: number; scale: number; rotation: number }>) {
-    setMotifTransforms(current => ({ ...current, [id]: { x: 0, y: 0, scale: 1, rotation: 0, ...current[id], ...patch } }));
+    setMotifTransforms(current => { const previous = current[id] ?? { x: 0, y: 0, scale: 1, rotation: 0 }; return { ...current, [id]: { x: patch.x ?? previous.x, y: patch.y ?? previous.y, scale: patch.scale ?? previous.scale, rotation: patch.rotation ?? previous.rotation } }; });
   }
 
   function toggleMotif(id: string, checked: boolean) {
