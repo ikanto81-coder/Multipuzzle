@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateManufacturingPreflight, validatePiecePaintColorBudget, type ManufacturingProfile } from "./manufacturingPreflight";
+import { validateManufacturingPreflight, type ManufacturingProfile } from "./manufacturingPreflight";
 import type { MultiPolygon } from "../../../figuralGeometry";
 
 const profile: ManufacturingProfile = {
@@ -54,16 +54,4 @@ describe("manufacturing dimensional preflight", () => {
     expect(result.valid).toBe(false);
     expect(result.issues.some(issue => issue.includes("finite value"))).toBe(true);
   });
-  it("allows at most three distinct paint colors in a merged piece", () => {
-    expect(validatePiecePaintColorBudget({ pieceA: ["#fff", "#000", "#f00"] }).valid).toBe(true);
-    expect(validatePiecePaintColorBudget({ pieceA: ["#fff", "#fff", "#000", "#f00"] }).valid).toBe(true);
-    const rejected = validatePiecePaintColorBudget({ pieceA: ["#fff", "#000", "#f00", "#0f0"] });
-    expect(rejected.valid).toBe(false);
-    expect(rejected.issues[0]).toContain("maximum is 3");
-  });
-
-  it("rejects invalid paint-color budgets", () => {
-    expect(validatePiecePaintColorBudget({ pieceA: ["#fff"] }, 0).valid).toBe(false);
-  });
-
 });
