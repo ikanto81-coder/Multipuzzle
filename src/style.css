@@ -228,3 +228,6 @@ select{width:100%;border:1px solid #dcd8ce;border-radius:9px;padding:10px 12px;b
 .figure-group-saved article { display:grid; gap:5px; padding:12px; border:1px solid #dce4dc; border-radius:10px; background:white; }
 .figure-group-saved span,.figure-group-saved small { color:#66736a; line-height:1.4; }
 @media(max-width:640px) { .standard-silhouette-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .figure-group-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+.figure-group-package { display:grid; gap:4px; padding:12px; border-radius:10px; background:#edf4eb; color:#294b3d; }
+.figure-group-package span,.figure-group-package small { font-size:12px; }
