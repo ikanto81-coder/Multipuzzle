@@ -76,7 +76,7 @@ The design model has two mutually exclusive modes, independent of the selected o
 
 Organic has two approved initial profiles: **Amoeba** (smooth, rounded, flowing boundaries) and **Coral** (more irregular, branching-flow character with stronger S-shaped shared seams). The profile is selected under the Organic family.
 
-The composite geometry core clips motifs to the outer domain, rejects disconnected/out-of-bounds/overlapping motifs, subtracts their union, clips filler candidates into the remainder and validates total coverage. A complete Composer UI and arbitrary-concave shared-edge proof are still outstanding.
+The uniform-style silhouette pipeline now clips canonical straight cell domains to a reviewed outer contour and is connected to Puzzle Studio for supported styles. Organic subprofile selection is exposed in the Studio. The composite geometry core clips motifs to the outer domain, rejects disconnected/out-of-bounds/overlapping motifs, subtracts their union, clips filler candidates into the remainder and validates area conservation plus shared-edge ownership. The visual Composer controls for placing multiple animal motifs and assigning mixed filler regions, and stress fixtures for arbitrary concave/holed layouts, are still outstanding.
 
 ## Geometry engine layers
 1. **Style adapters:** Organic, Maze, Dendrite, Handcrafted, Voronoi and Figural/Whimsy.
