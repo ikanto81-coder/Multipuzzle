@@ -104,7 +104,7 @@ function dendriteCells(count:number,width:number,height:number,seed:number):Poly
   return regions;
 }
 
-function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:number,seed:number,organicVariant:OrganicVariant = "amoeba"):CutPattern{
+function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:number,seed:number,organicVariant:OrganicVariant = "amoeba",smoothEdges=true):CutPattern{
   const edges:CutEdge[]=[],edgeMap=new Map<string,CutEdge>(),pieces:CutPiece[]=[];
   const q=(v:number)=>Number(v.toFixed(3)),vertexKey=(p:Point)=>`${q(p.x)},${q(p.y)}`;
   const edgeKey=(a:Point,b:Point)=>{const x=vertexKey(a),y=vertexKey(b);return x<y?`${x}|${y}`:`${y}|${x}`;};
@@ -133,6 +133,7 @@ function toCanonical(style:IndependentStyle,polygons:Poly[],width:number,height:
   for(const edge of edges){
     if(edge.ownerPieceIds.length===1){edge.kind="outer";continue;}
     if(style==="maze"){edge.kind="grid";continue;}
+    if(!smoothEdges){edge.kind=style==="handcrafted"?"handcrafted":"organic";continue;}
     if(style==="dendrite"){edge.kind="handcrafted";continue;}
     if(style==="handcrafted"){
       edge.kind="handcrafted";
@@ -175,9 +176,10 @@ export function generateIndependentCutCells(style:IndependentStyle,count=80,seed
   return style==="organic"?organicCells(safe,width,height,seed,organicVariant):style==="maze"?mazeCells(safe,width,height,seed):style==="dendrite"?dendriteCells(safe,width,height,seed):handcraftedCells(safe,width,height,seed);
 }
 
-export function generateIndependentCutPattern(style:IndependentStyle,count=80,seed=17,width=1000,height=700,organicVariant:OrganicVariant="amoeba"):CutPattern{
-  const polygons=generateIndependentCutCells(style,count,seed,width,height,organicVariant);
-  const pattern = toCanonical(style,polygons,width,height,seed,organicVariant);
+export function generateIndependentCutPattern(style:IndependentStyle,count=80,seed=17,width=1000,height=700,organicVariant:OrganicVariant="amoeba",smoothEdges=true):CutPattern{
+  const safe=Math.max(4,Math.min(400,Math.round(count)));
+  const polygons=generateIndependentCutCells(style,safe,seed,width,height,organicVariant);
+  const pattern = toCanonical(style,polygons,width,height,seed,organicVariant,smoothEdges);
   if (style === "maze") pattern.mazeTopology = generateMazeTopology(Math.ceil(Math.sqrt(safe * width / height)), Math.ceil(safe / Math.ceil(Math.sqrt(safe * width / height))), seed);
   return pattern;
 }
