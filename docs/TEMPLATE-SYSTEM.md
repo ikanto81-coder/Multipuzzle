@@ -78,7 +78,7 @@ The repository now contains the first reindeer outer-silhouette SVG, a mountain/
 
 **Current geometry implementation:** the reindeer preview now uses six separate stylized North American animal motif pieces (mountain goat, bighorn sheep, grizzly bear, mountain lion, elk and lynx), with the remaining silhouette area filled by deterministic Voronoi pieces. The default preset uses a fixed seed and piece target; uploaded outer silhouettes are parsed separately and can be used with the same inner motif family. The generator checks area coverage, connected components, motif overlap and reciprocal shared-edge ownership.
 
-**Release limitation:** the generated geometry is still a deterministic preview preset, not yet a persisted, hand-curated static bundle. It is not yet persisted as a reviewed static bundle, and its complete topology, artwork alignment and asset-license review remain outstanding. Machine-specific kerf/bridge checks and per-piece paint-color limits are outside the standalone Multipuzzle scope. The nine-category catalog is not populated with validated bundles. Keep the template marked preview-only until the standalone geometry, artwork, provenance and static-asset gates are complete.
+**Release limitation:** the generated geometry is still a deterministic preview preset, not yet a persisted, hand-curated static bundle. Its complete topology, artwork alignment and asset-license review remain outstanding. Machine-specific kerf/bridge checks and per-piece paint-color limits are outside the standalone Multipuzzle scope. The nine-category catalog is not populated with validated bundles. Keep the template marked preview-only until the standalone geometry, artwork, provenance and static-asset gates are complete.
 
 
 ## Multi-style template composition
@@ -89,4 +89,4 @@ Prepared templates are reusable modules. A composition can place multiple templa
 
 A composition is accepted only when the transformed piece set forms a valid partition of the target board: no uncovered area, no overlaps and no geometry outside the board. Style boundaries are not required to match; the composed output is a single shared cut layout. Artwork is applied only after geometry is finalized and never changes the cut lines.
 
-The first implementation provides the typed composition model, deterministic transforms and area-based partition validation. It is a geometry foundation, not yet a user-facing drag-and-drop composition editor or a manufacturing certification.
+The first implementation provides the typed composition model, deterministic transforms and area-based partition validation. It is a geometry foundation, not yet a complete user-facing multi-template composition editor.
