@@ -19,6 +19,7 @@ const emptyGroupManifest: FigureGroupManifest = { schemaVersion: 1, groups: [] }
 export default function FigureLibraryAdmin({ onClose }: { onClose: () => void }) {
   const [manifest, setManifest] = useState<FigureManifest>(emptyManifest);
   const [groupManifest, setGroupManifest] = useState<FigureGroupManifest>(emptyGroupManifest);
+  const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [groupDescription, setGroupDescription] = useState("");
   const [groupOuter, setGroupOuter] = useState("guitar");
@@ -49,7 +50,7 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
   useEffect(() => {
     try { localStorage.setItem("multipuzzle.figure-groups.v1", JSON.stringify(groupManifest)); }
     catch { setGroupMessage("Tarayıcı depolaması dolu veya kullanılamıyor; grubu JSON olarak dışa aktar."); }
-  }, [groupManifest]);
+  }, [groupManifest, groupsLoaded]);
 
   function addFigureGroup() {
     try {
