@@ -182,7 +182,9 @@ export default function App() {
       const pixels = imageContext.getImageData(0, 0, width, height);
       const paths = style === "figural"
         ? figuralPaths
-        : (useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => piece.path);
+        : uniformPartition
+          ? uniformPaths
+          : (useSharedEdgeEngine ? cutPattern.pieces : geometry.pieces).map(piece => piece.path);
       if (!paths.length) throw new Error("Analiz edilecek puzzle parçası bulunamadı.");
       const maskCanvas = document.createElement("canvas");
       maskCanvas.width = width; maskCanvas.height = height;
