@@ -5,6 +5,7 @@ import {
   multiPolygonArea,
   subtractMotifs,
   unionMotifs,
+  validateFiguralPartition,
   type MultiPolygon,
 } from "./figuralGeometry";
 
@@ -142,22 +143,21 @@ export function auditCompositeSharedEdges(outer: MultiPolygon, pieces: Composite
 }
 
 /**
- * Validates a canonical polygon partition without unioning thousands of
- * near-coincident cut vertices. Area conservation is paired with a full
- * shared-edge ownership audit; unshared interior edges reject gaps/overlaps.
+ * Validates a clipped composite partition with polygon boolean operations.
+ * The edge audit remains an independent diagnostic: clipping may subdivide
+ * coincident boundaries into numerically different segments, so raw vertex
+ * identity must not override the robust union/gap/overlap geometry check.
  */
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
-  const outerArea = multiPolygonArea(outer);
-  const piecesArea = pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
-  const gapArea = Math.max(0, outerArea - piecesArea);
-  const overlapArea = Math.max(0, piecesArea - outerArea);
-  const sharedEdges = auditCompositeSharedEdges(outer, pieces);
-  const issues = [...sharedEdges.issues];
-  if (outerArea <= 1e-7) issues.push("Outer silhouette has no measurable area.");
-  if (Math.abs(piecesArea - outerArea) / Math.max(outerArea, 1) > tolerance) {
-    issues.push("Piece area does not match the selected outer silhouette area.");
-  }
-  return { valid: issues.length === 0, outerArea, piecesArea, gapArea, overlapArea, issues };
+  const partition = validateFiguralPartition(outer, pieces.map(piece => piece.geometry), tolerance);
+  return {
+    valid: partition.valid,
+    outerArea: partition.outerArea,
+    piecesArea: partition.piecesArea,
+    gapArea: partition.gapArea,
+    overlapArea: partition.overlapArea,
+    issues: partition.issues
+  };
 }
 
 export type GeneratedCompositePuzzleInput = {
