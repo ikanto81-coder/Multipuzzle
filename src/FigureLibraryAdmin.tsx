@@ -5,6 +5,8 @@ import {
 } from "./figureLibrary";
 import { standardSilhouettes, standardSilhouetteGroups } from "./standardSilhouettes";
 import { createFigureGroup, validateFigureGroupManifest, type FigureGroupManifest } from "./figureGroups";
+import { generateFigureGroupPartition, type FigureGroupPartition } from "./figureGroupComposer";
+import { multiPolygonToSvgPath } from "./figuralGeometry";
 
 type DraftFigure = FigureAsset & { previewUrl: string };
 const isHttpsUrl = (value: string) => {
@@ -22,6 +24,7 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
   const [groupOuter, setGroupOuter] = useState("guitar");
   const [groupInner, setGroupInner] = useState<string[]>(["saxophone", "electric-guitar", "piano"]);
   const [groupMessage, setGroupMessage] = useState("Yeni tematik puzzle paketi oluşturabilirsin.");
+  const [groupPackage, setGroupPackage] = useState<FigureGroupPartition | null>(null);
   const [drafts, setDrafts] = useState<DraftFigure[]>([]);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<(typeof figureCategories)[number]>("african");
@@ -60,6 +63,24 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
     } catch (error) {
       setGroupMessage(error instanceof Error ? error.message : "Grup oluşturulamadı.");
     }
+  }
+
+  function exportGroupPuzzle() {
+    if (!groupPackage) { setGroupMessage("Önce bir tematik puzzle paketi oluştur."); return; }
+    const payload = {
+      schemaVersion: 1, groupId: groupPackage.groupId,
+      validation: groupPackage.validation,
+      pieces: groupPackage.pieces.map(piece => ({ id: piece.id, label: piece.label, kind: piece.kind, geometry: piece.geometry }))
+    };
+    const jsonUrl = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+    const jsonAnchor = document.createElement("a"); jsonAnchor.href = jsonUrl;
+    jsonAnchor.download = groupPackage.groupId + "-puzzle-package.json"; jsonAnchor.click(); URL.revokeObjectURL(jsonUrl);
+    const paths = groupPackage.pieces.map(piece => `<path d="${multiPolygonToSvgPath(piece.geometry)}" fill="none" stroke="#263c35" stroke-width="2"/>`).join("");
+    const outer = `<path d="${multiPolygonToSvgPath(groupPackage.outer)}" fill="none" stroke="#263c35" stroke-width="5"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700">${outer}${paths}</svg>`;
+    const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    const svgAnchor = document.createElement("a"); svgAnchor.href = svgUrl;
+    svgAnchor.download = groupPackage.groupId + "-puzzle-preview.svg"; svgAnchor.click(); URL.revokeObjectURL(svgUrl);
   }
 
   function exportGroups() {
@@ -200,8 +221,8 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
             {item.name}
           </label>)}
         </div>
-        <div className="figure-admin-actions"><button onClick={addFigureGroup}>Puzzle grubunu oluştur</button><button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button></div>
-        <p role="status">{groupMessage}</p>
+        <div className="figure-admin-actions"><button onClick={addFigureGroup}>Puzzle grubunu oluştur</button><button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button><button className="secondary" onClick={exportGroupPuzzle} disabled={!groupPackage}>Son puzzle paketini indir</button></div>
+        <p role="status">{groupMessage}</p>{groupPackage && <div className="figure-group-package"><strong>{groupPackage.pieces.length} parça üretildi</strong><span>{groupPackage.validation.valid ? "Geometri ön kontrolü geçti" : "Geometri ön kontrolü başarısız"}</span><small>Boşluk: {groupPackage.validation.gapArea.toFixed(2)} · Çakışma: {groupPackage.validation.overlapArea.toFixed(2)}</small></div>}
         <div className="figure-group-saved">{groupManifest.groups.map(group => <article key={group.id}>
           <strong>{group.name}</strong><span>Dış: {standardSilhouettes.find(item => item.id === group.outerSilhouetteId)?.name}</span>
           <small>İç figürler: {group.innerFigureIds.map(id => standardSilhouettes.find(item => item.id === id)?.name ?? id).join(", ")}</small>
