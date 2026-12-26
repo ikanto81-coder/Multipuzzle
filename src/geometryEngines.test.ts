@@ -38,6 +38,22 @@ describe("independent style engines", () => {
     }
   );
 
+  it.each(["amoeba", "coral"] as const)(
+    "organic %s profile is deterministic and geometrically distinct",
+    variant => {
+      const first = generateIndependentCutPattern("organic", 32, 73, 1000, 700, variant);
+      const second = generateIndependentCutPattern("organic", 32, 73, 1000, 700, variant);
+      expect(first.pieces.map(piece => piece.path)).toEqual(second.pieces.map(piece => piece.path));
+      expect(validateIndependentCutPattern(first).valid).toBe(true);
+    }
+  );
+
+  it("keeps Amoeba and Coral as separately selectable geometry profiles", () => {
+    const amoeba = generateIndependentCutPattern("organic", 32, 73, 1000, 700, "amoeba");
+    const coral = generateIndependentCutPattern("organic", 32, 73, 1000, 700, "coral");
+    expect(amoeba.pieces.map(piece => piece.path)).not.toEqual(coral.pieces.map(piece => piece.path));
+  });
+
   it("builds a connected maze spanning tree", () => {
     const pattern = generateIndependentCutPattern("maze", 30, 12);
     const topology = pattern.mazeTopology;
