@@ -72,6 +72,7 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
 
   function exportGroupPuzzle() {
     if (!groupPackage) { setGroupMessage("Önce bir tematik puzzle paketi oluştur."); return; }
+    if (!groupPackage.validation.valid) { setGroupMessage("Geometri ön kontrolü geçmediği için puzzle çıktısı engellendi."); return; }
     const payload = {
       schemaVersion: 1, groupId: groupPackage.groupId,
       validation: groupPackage.validation,
@@ -226,7 +227,7 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
             {item.name}
           </label>)}
         </div>
-        <div className="figure-admin-actions"><button onClick={addFigureGroup}>Puzzle grubunu oluştur</button><button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button><button className="secondary" onClick={exportGroupPuzzle} disabled={!groupPackage}>Son puzzle paketini indir</button></div>
+        <div className="figure-admin-actions"><button onClick={addFigureGroup}>Puzzle grubunu oluştur</button><button className="secondary" onClick={exportGroups}>Grupları JSON dışa aktar ({groupManifest.groups.length})</button><button className="secondary" onClick={exportGroupPuzzle} disabled={!groupPackage || !groupPackage.validation.valid}>Son puzzle paketini indir</button></div>
         <p role="status">{groupMessage}</p>{groupPackage && <div className="figure-group-package"><strong>{groupPackage.pieces.length} parça üretildi</strong><span>{groupPackage.validation.valid ? "Geometri ön kontrolü geçti" : "Geometri ön kontrolü başarısız"}</span><small>Boşluk: {groupPackage.validation.gapArea.toFixed(2)} · Çakışma: {groupPackage.validation.overlapArea.toFixed(2)}</small></div>}
         <div className="figure-group-saved">{groupManifest.groups.map(group => <article key={group.id}>
           <strong>{group.name}</strong><span>Dış: {standardSilhouettes.find(item => item.id === group.outerSilhouetteId)?.name}</span>
