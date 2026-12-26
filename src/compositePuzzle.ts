@@ -5,7 +5,6 @@ import {
   multiPolygonArea,
   subtractMotifs,
   unionMotifs,
-  validateFiguralPartition,
   type MultiPolygon,
 } from "./figuralGeometry";
 
@@ -204,17 +203,46 @@ function segmentLeavesSilhouette(a: Coordinate, b: Coordinate, outer: MultiPolyg
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
   const issues: string[] = [];
   const outerArea = multiPolygonArea(outer);
-  const pieceGeometries = pieces.map(piece => piece.geometry);
-  const partition = validateFiguralPartition(outer, pieceGeometries, tolerance);
-  issues.push(...partition.issues);
+  const piecesArea = pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
+  const boxes = pieces.map(piece => {
+    const points = piece.geometry.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1)));
+    return points.length ? {
+      minX: Math.min(...points.map(point => point[0])), maxX: Math.max(...points.map(point => point[0])),
+      minY: Math.min(...points.map(point => point[1])), maxY: Math.max(...points.map(point => point[1]))
+    } : null;
+  });
+  let overlapArea = 0;
+  let outsideArea = 0;
 
   if (outerArea <= EPSILON) issues.push("Outer silhouette has no measurable area.");
   if (pieces.some(piece => !piece.id.trim() || multiPolygonArea(piece.geometry) <= EPSILON)) {
     issues.push("One or more composite pieces are empty, unnamed or degenerate.");
   }
 
-  // A union/area check alone cannot detect every invalid cut contour. Keep the
-  // explicit segment-vs-silhouette test for holes and concave boundary crossings.
+  // Avoid a single union of hundreds of precision-clipped rings: that operation
+  // can fail on valid shared vertices. Pairwise intersections detect overlaps
+  // without requiring a global union; area conservation then detects gaps.
+  for (let i = 0; i < pieces.length; i++) {
+    const pieceArea = multiPolygonArea(pieces[i].geometry);
+    const clipped = clipToSilhouette(pieces[i].geometry, outer);
+    outsideArea += Math.max(0, pieceArea - multiPolygonArea(clipped));
+    const a = boxes[i];
+    if (!a) continue;
+    for (let j = i + 1; j < pieces.length; j++) {
+      const b = boxes[j];
+      if (!b || a.maxX <= b.minX + 1e-8 || b.maxX <= a.minX + 1e-8 ||
+          a.maxY <= b.minY + 1e-8 || b.maxY <= a.minY + 1e-8) continue;
+      const intersection = clipToSilhouette(pieces[i].geometry, pieces[j].geometry);
+      overlapArea += multiPolygonArea(intersection);
+    }
+  }
+
+  const gapArea = Math.max(0, outerArea - piecesArea + overlapArea);
+  if (gapArea / Math.max(outerArea, 1) > tolerance) issues.push("Pieces leave uncovered gaps inside the outer silhouette.");
+  if (overlapArea / Math.max(outerArea, 1) > tolerance) issues.push("Pieces overlap each other.");
+  if (outsideArea / Math.max(outerArea, 1) > tolerance) issues.push("One or more pieces extend outside the outer silhouette.");
+
+  // Retain explicit contour checks for holes and concave boundary crossings.
   for (const piece of pieces) {
     const outside = piece.geometry.some(polygon =>
       polygon.some(ring => {
@@ -225,19 +253,10 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
         return false;
       })
     );
-    if (outside) {
-      issues.push(`Piece "${piece.id}" extends outside the outer silhouette or crosses a hole/boundary.`);
-    }
+    if (outside) issues.push(`Piece "${piece.id}" extends outside the outer silhouette or crosses a hole/boundary.`);
   }
 
-  return {
-    valid: issues.length === 0,
-    outerArea,
-    piecesArea: partition.piecesArea,
-    gapArea: partition.gapArea,
-    overlapArea: partition.overlapArea,
-    issues: [...new Set(issues)]
-  };
+  return { valid: issues.length === 0, outerArea, piecesArea, gapArea, overlapArea, issues: [...new Set(issues)] };
 }
 
 export type GeneratedCompositePuzzleInput = {
