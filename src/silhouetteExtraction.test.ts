@@ -32,3 +32,17 @@ describe("uploaded silhouette extraction",()=>{
   expect((path.match(/M /g)??[]).length).toBe(2);
   expect((path.match(/ Z/g)??[]).length).toBe(2);
  });
+ it("keeps a silhouette touching the raster edge closed",()=>{
+  const mask=new Uint8Array(4*4);
+  for(let y=0;y<2;y++)for(let x=0;x<2;x++)mask[y*4+x]=1;
+  const path=traceMaskContour(mask,4,4);
+  expect((path.match(/M /g)??[]).length).toBe(1);
+  expect((path.match(/ Z/g)??[]).length).toBe(1);
+ });
+ it("keeps diagonally touching foreground cells as closed contours",()=>{
+  const mask=new Uint8Array(3*3);
+  mask[0]=1; mask[4]=1;
+  const path=traceMaskContour(mask,3,3);
+  expect((path.match(/M /g)??[]).length).toBe(2);
+  expect((path.match(/ Z/g)??[]).length).toBe(2);
+ });
