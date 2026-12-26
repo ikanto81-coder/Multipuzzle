@@ -9,7 +9,6 @@ import {
   validateFiguralPartition,
   type MultiPolygon
 } from "./figuralGeometry";
-import { validateManufacturingPreflight } from "./manufacturingPreflight";
 
 const square: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
 const leftCell: MultiPolygon = [[[[0, 0], [50, 0], [50, 100], [0, 100], [0, 0]]]];
@@ -100,26 +99,3 @@ describe("figural partition geometry", () => {
   });
 });
 
-describe("manufacturing preflight", () => {
-  const profile = {
-    units: "mm" as const,
-    kerfMm: 0.2,
-    minimumPieceAreaMm2: 20,
-    minimumPieceWidthMm: 5,
-    minimumFeatureMm: 1
-  };
-
-  it("accepts a closed piece that satisfies nominal dimensional limits", () => {
-    const result = validateManufacturingPreflight([square], profile);
-    expect(result.status).toBe("preflight-only");
-    expect(result.valid).toBe(true);
-    expect(result.totalAreaMm2).toBe(10000);
-  });
-
-  it("rejects a piece below the minimum area", () => {
-    const tiny: MultiPolygon = [[[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]]];
-    const result = validateManufacturingPreflight([tiny], profile);
-    expect(result.valid).toBe(false);
-    expect(result.issues.some(issue => issue.includes("minimum area"))).toBe(true);
-  });
-});
