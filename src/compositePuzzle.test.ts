@@ -56,23 +56,26 @@ describe("composite animal figure puzzle", () => {
     }
   );
 
-  it("fills the reindeer silhouette around six separate wildlife motifs using Coral geometry", () => {
-    const prepared = generateNorthAmericanWildlifePartition(REINDEER_SILHOUETTE_GEOMETRY, 72, 17);
-    const animalMotifs = prepared.pieces
-      .filter(piece => piece.kind === "animal-motif")
-      .map(piece => ({ id: piece.id, label: piece.label ?? piece.id, geometry: piece.geometry }));
-    const result = generateCompositePuzzleFromStyle({
-      outer: REINDEER_SILHOUETTE_GEOMETRY,
-      animalMotifs,
-      fillerStyle: "organic-coral",
-      pieceCount: 72,
-      seed: 17,
-      width: 1000,
-      height: 700
-    });
-    expect(result.pieces.filter(piece => piece.role === "animal-motif")).toHaveLength(6);
-    expect(result.valid, result.validation.issues.join("; ")).toBe(true);
-  });
+  it.each(["organic-amoeba", "organic-coral", "voronoi", "maze", "dendrite", "handcrafted"] as const)(
+    "fills the reindeer silhouette around six wildlife motifs using %s geometry",
+    fillerStyle => {
+      const prepared = generateNorthAmericanWildlifePartition(REINDEER_SILHOUETTE_GEOMETRY, 72, 17);
+      const animalMotifs = prepared.pieces
+        .filter(piece => piece.kind === "animal-motif")
+        .map(piece => ({ id: piece.id, label: piece.label ?? piece.id, geometry: piece.geometry }));
+      const result = generateCompositePuzzleFromStyle({
+        outer: REINDEER_SILHOUETTE_GEOMETRY,
+        animalMotifs,
+        fillerStyle,
+        pieceCount: 72,
+        seed: 17,
+        width: 1000,
+        height: 700
+      });
+      expect(result.pieces.filter(piece => piece.role === "animal-motif")).toHaveLength(6);
+      expect(result.valid, result.validation.issues.join("; ")).toBe(true);
+    }
+  );
 
   it("rejects overlapping animal figures instead of merging them into one overlay", () => {
     const overlapping: MultiPolygon = [[[[20, 20], [40, 20], [40, 40], [20, 40], [20, 20]]]];
