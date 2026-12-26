@@ -76,10 +76,7 @@ type Coordinate = [number, number];
 type EdgeRecord = { owners: string[]; directions: number[] };
 
 export function auditCompositeSharedEdges(outer: MultiPolygon, pieces: CompositePiece[]): SharedEdgeAudit {
-  // Boolean clipping can return numerically equivalent shared vertices with tiny floating-point drift.
-  // Snap topology keys to 0.1 design units (0.01% of a 1000-unit board) while area coverage
-  // remains independently checked at the configured partition tolerance.
-  const quantize = (value: number) => Number(value.toFixed(1));
+  const quantize = (value: number) => Number(value.toFixed(2));
   const pointKey = (point: Coordinate) => `${quantize(point[0])},${quantize(point[1])}`;
   const edgeKey = (a: Coordinate, b: Coordinate) => {
     const first = pointKey(a), second = pointKey(b);
