@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { generateUniformSilhouettePuzzle } from "./uniformSilhouettePuzzle";
-import { generateReindeerWildlifePartition } from "./northAmericanWildlife";
+import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
 import { REINDEER_SILHOUETTE_GEOMETRY, REINDEER_SILHOUETTE_PATH } from "./reindeerTemplate";
 import { multiPolygonToSvgPath, svgPathToMultiPolygon } from "./figuralGeometry";
 
@@ -27,7 +27,7 @@ export default function ReferenceDesignGallery({ onBack }: { onBack: () => void 
   const coral = useMemo(() => generateUniformSilhouettePuzzle({
     outer: catOuter, style: "organic-coral", pieceCount: 46, seed: 17, width: 1000, height: 700
   }), []);
-  const composite = useMemo(() => generateReindeerWildlifePartition(REINDEER_SILHOUETTE_GEOMETRY, 72, 17), []);
+  const composite = useMemo(() => generateNorthAmericanWildlifePartition(REINDEER_SILHOUETTE_GEOMETRY, 72, 17), []);
   const amoebaPaths = useMemo(() => amoeba.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)), [amoeba]);
   const coralPaths = useMemo(() => coral.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)), [coral]);
   const compositePaths = useMemo(() => composite.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)), [composite]);
