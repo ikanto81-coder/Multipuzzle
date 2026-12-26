@@ -16,10 +16,23 @@
 ## Phase 2 — distinct style engines
 - [x] Voronoi: canonical shared-edge baseline with curved internal seams (preview scope).
 - [x] Organic: relaxed cells with smooth shared boundaries (preview scope).
+- [x] Organic subprofiles: Amoeba (smooth rounded flow) and Coral (stronger irregular S-curve flow), deterministic preview profiles.
 - [x] Maze: independent orthogonal room partition and connected passage topology (preview scope; passage overlay is not a cut line).
 - [x] Dendrite: recursive branching polygon partition (preview scope).
 - [x] Handcrafted: independent jittered-cell field with controlled irregularity and curved shared seams (preview scope; not yet a curated library of hand-authored patterns).
 - [x] Figural/Whimsy: deterministic reindeer outer silhouette with six animal-shaped motif pieces and Voronoi remainder fill; preview validation only, not manufacturing-certified.
+
+## Phase 2.5 — composite animal design architecture
+- [x] Separate Uniform internal style from Animal-figure composite design mode.
+- [x] Add typed design specification with independent outer silhouette selection.
+- [x] Add Organic subprofiles: Amoeba and Coral, with deterministic geometry selection.
+- [x] Add a composite partition builder that preserves animal silhouettes as real individual cut pieces.
+- [x] Clip filler geometry into the remaining silhouette area after animal motifs are placed.
+- [x] Reject animal motifs that overlap, cross the outer silhouette or are disconnected.
+- [x] Add tests for motif preservation, overlap rejection, containment and complete partition coverage.
+- [ ] Add visual regression fixtures for Amoeba, Coral and mixed animal/filler compositions.
+- [ ] Add canonical shared-edge graph validation for arbitrary concave composite pieces.
+- [ ] Connect the design modes and Organic subprofile selector to the visual Composer.
 
 ## Phase 3 — fixed animal template library
 - [x] Define the three-layer template concept: outer silhouette, inner geometry and artwork.
@@ -72,3 +85,11 @@
 - CI audits production dependencies and reports all advisories. The last audit found no high/critical production dependency issues, but the Vite/Vitest toolchain has been upgraded to Vite 6.4.6 and Vitest 5.1.2, the lockfile is refreshed, and the latest npm audit reports zero vulnerabilities across production and development dependencies.
 - Versioned figural geometry snapshots include the outer silhouette and piece polygons, can be exported as JSON, and are checked for deterministic checksums, closed contours, connectivity and area consistency. This is an export/persistence format; the curated static geometry asset still needs to be generated, reviewed and committed to the template library.
 - Per-piece artwork color segmentation is connected to uploaded artwork and generated piece masks in the editor. It samples the displayed crop/scale/rotation at reduced resolution and reports each piece palette; full-resolution print separations and physical color validation remain separate production work.\n- Handcrafted, Organic, Maze, Dendrite and Figural are preview engines, not manufacturing-certified cut styles. The reindeer generator now produces six stylized animal-shaped motifs plus Voronoi filler and audits coverage, motif overlap, connectivity and reciprocal shared edges. A persisted static bundle, complete artwork-alignment checks, populated licensed animal catalog, multi-template editor, exact manufacturing geometry and machine-specific kerf/bridge validation remain release blockers. The three-color-per-piece budget validator is implemented for assigned color metadata; automatic artwork color segmentation is still outstanding.
+
+
+## Updated composite design decisions
+
+- A single-style design selects one internal style for the entire outer silhouette (for example, cat + Dendrite or cat + Organic/Amoeba).
+- A composite animal design uses animal silhouettes as actual cut pieces, then fills the remaining silhouette with a selected geometry family. Artwork remains independent and cannot create or modify cut geometry.
+- Approved Organic profiles are Amoeba and Coral. They are selectable variants of the Organic family, not separate top-level geometry families.
+- The first composite geometry core is implemented and unit-tested, but visual composition UI, curated animal assets, canonical shared-edge proof for arbitrary concave layouts and manufacturing validation remain outstanding.
