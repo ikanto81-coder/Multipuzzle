@@ -170,3 +170,41 @@ select{width:100%;border:1px solid #dcd8ce;border-radius:9px;padding:10px 12px;b
 .inner-style-footnote{font-size:9px;line-height:1.5;color:#8a795f;margin:12px 0 0}
 @media(max-width:760px){.inner-style-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inner-style-intro{flex-direction:column;gap:5px}}
 @media(max-width:420px){.inner-style-grid{grid-template-columns:1fr}}
+
+
+.composite-motif-editor {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dce3da;
+  border-radius: 12px;
+  background: #fbfcf9;
+}
+.composite-motif-editor > label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+}
+.composite-motif-transform {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.composite-motif-transform label {
+  display: grid;
+  gap: 5px;
+  color: #526257;
+  font-size: 12px;
+}
+.composite-motif-transform label b {
+  color: #263d35;
+  font-variant-numeric: tabular-nums;
+}
+.composite-motif-transform input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .composite-motif-transform { grid-template-columns: 1fr; }
+}
