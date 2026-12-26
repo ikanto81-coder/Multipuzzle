@@ -356,7 +356,9 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
     fillerStyle: input.fillerStyle,
     validation,
     sharedEdges,
-    valid: validation.valid,
+    // Export is blocked unless both area/containment validation and the
+    // shared-edge topology audit pass. Machine-specific kerf remains separate.
+    valid: validation.valid && sharedEdges.issues.length === 0,
     motifOverlapArea,
     unfilledArea
   };
