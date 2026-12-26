@@ -128,7 +128,7 @@ describe("composite animal figure puzzle", () => {
       { id: "malformed", label: "Malformed", role: "filler", style: "voronoi", geometry: malformed }
     ]);
     expect(result.valid).toBe(false);
-    expect(result.issues.some(issue => issue.includes("Could not reliably measure intersection"))).toBe(true);
+    expect(result.issues.some(issue => issue.includes("non-finite geometry"))).toBe(true);
   });
 
   it("rejects a piece edge that crosses an interior silhouette hole", () => {
