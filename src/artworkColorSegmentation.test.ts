@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { segmentArtworkByPiece } from "./artworkColorSegmentation";
+import { segmentArtworkByPiece } from "./integrations/future-combined/artworkColorSegmentation";
 
 function image(colors: Array<[number, number, number, number]>) {
   return { width: colors.length, height: 1, data: new Uint8ClampedArray(colors.flat()) };
