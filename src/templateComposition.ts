@@ -1,4 +1,4 @@
-import { multiPolygonArea, type MultiPolygon, validateFiguralPartition } from "./figuralGeometry";
+import { clipToSilhouette, multiPolygonArea, type MultiPolygon, validateFiguralPartition } from "./figuralGeometry";
 
 export type GeometryStyle = "handcrafted" | "voronoi" | "maze" | "figural";
 export type TemplateTransform = {
@@ -90,4 +90,27 @@ export function validateComposition(composition: CompositionResult, tolerance = 
 /** Utility for composition UIs to display the total area occupied by placed pieces. */
 export function compositionArea(composition: CompositionResult): number {
   return composition.pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
+}
+
+/** Clip every composed piece to a reviewed outer silhouette; source templates remain unchanged. */
+export function clipCompositionToSilhouette(
+  composition: CompositionResult,
+  silhouette: MultiPolygon
+): CompositionResult {
+  return {
+    ...composition,
+    pieces: composition.pieces.flatMap(piece => {
+      const clipped = clipToSilhouette(piece.geometry, silhouette);
+      return clipped.length ? [{ ...piece, geometry: clipped }] : [];
+    })
+  };
+}
+
+/** Validate the clipped result against the actual silhouette rather than the rectangular board. */
+export function validateSilhouetteComposition(
+  composition: CompositionResult,
+  silhouette: MultiPolygon,
+  tolerance = 0.001
+) {
+  return validateFiguralPartition(silhouette, composition.pieces.map(piece => piece.geometry), tolerance);
 }

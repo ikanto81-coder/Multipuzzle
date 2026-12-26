@@ -42,6 +42,8 @@ See:
 - [Roadmap](docs/ROADMAP.md)
 
 ## Product rules
+- Multipuzzle Studio has no per-piece three-color rule. That constraint belongs only to a separately scoped future combined application.
+- Laser-machine file preparation and device-specific manufacturing rules are not part of this standalone product.
 - Uploaded photos and selected artwork never affect geometry generation.
 - Outer silhouette, inner geometry and artwork are separate assets joined by a fixed template manifest.
 - The outer silhouette is a real closed cut contour, not a decorative illustration.
@@ -55,6 +57,16 @@ See:
 4. Artwork variants with matching mask, aspect ratio and crop metadata.
 5. Browser template selection, photo upload and preview.
 6. PNG, SVG and JSON export.
+
+## Current prototype status
+
+- Four independent preview engines are available for Organic, Maze, Dendrite and Handcrafted; Voronoi and legacy styles remain supported.
+- The first reindeer figural preset generates six stylized North American animal-shaped pieces plus deterministic Voronoi filler, clipped to the outer silhouette.
+- Uploaded outer silhouettes have a separate extraction/review flow; artwork upload, scale, rotation and PNG/SVG/JSON export are separate from cut geometry.
+- Per-piece paint-color limits and laser/manufacturing preparation are intentionally excluded from the standalone Multipuzzle Studio. Optional future combined-app adapters are isolated under `src/integrations/future-combined/` and are not loaded by the Studio.
+- Only the reindeer / North American wildlife preview bundle is populated. The other eight animal categories are taxonomy entries, not ready-made templates.
+- The fixed-template bundle remains preview-only until its geometry is persisted as a reviewed versioned asset and its topology, artwork alignment and licenses are validated. The standalone product does not require laser-machine preflight or per-piece paint-color budgets. Different template types and server-side persistence remain separate catalog/backend work.
+- CI runs `npm ci`, tests, production build and a full dependency audit; the latest verified audit reported zero vulnerabilities.
 
 ## Development
     npm install

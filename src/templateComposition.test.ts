@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   composeTemplates,
+  clipCompositionToSilhouette,
+  validateSilhouetteComposition,
   compositionArea,
   transformTemplateGeometry,
   validateComposition,
@@ -58,4 +60,23 @@ describe("composable template geometry", () => {
       { templateId: "missing", transform: { x: 0, y: 0, scale: 1, rotation: 0 } }
     ], 100, 100)).toThrow("Unknown template");
   });
+  it("clips a composed cut plan to a reviewed outer silhouette", () => {
+    const composition = composeTemplates(
+      [left, right],
+      [
+        { templateId: "left-half", transform: { x: 0, y: 0, scale: 1, rotation: 0 } },
+        { templateId: "right-half", transform: { x: 0, y: 0, scale: 1, rotation: 0 } }
+      ],
+      100, 100
+    );
+    const silhouette: MultiPolygon = [[[
+      [10, 10], [90, 10], [90, 90], [10, 90], [10, 10]
+    ]]];
+    const clipped = clipCompositionToSilhouette(composition, silhouette);
+    expect(clipped.pieces).toHaveLength(2);
+    expect(compositionArea(clipped)).toBeCloseTo(6400);
+    expect(validateSilhouetteComposition(clipped, silhouette).valid).toBe(true);
+    expect(validateComposition(composition).valid).toBe(true);
+  });
+
 });

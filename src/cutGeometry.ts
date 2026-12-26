@@ -1,9 +1,10 @@
 import { generatePuzzle } from "./geometry";
-export type CutStyle = "grid" | "angular" | "classic" | "organic" | "handcrafted" | "voronoi";
+import type { MazeTopology } from "./mazeTopology";
+export type CutStyle = "grid" | "angular" | "classic" | "organic" | "handcrafted" | "voronoi" | "maze" | "dendrite";
 export type EdgeUse = { edgeId: string; reversed: boolean };
 export type CutEdge = { id: string; a: { x: number; y: number }; b: { x: number; y: number }; control1?: { x: number; y: number }; control2?: { x: number; y: number }; kind: "outer" | "grid" | "angular" | "tab" | "organic" | "handcrafted" | "voronoi"; ownerPieceIds: number[] };
 export type CutPiece = { id: number; row: number; col: number; path: string; edges: EdgeUse[] };
-export type CutPattern = { width: number; height: number; rows: number; cols: number; style: CutStyle; pieces: CutPiece[]; edges: CutEdge[] };
+export type CutPattern = { width: number; height: number; rows: number; cols: number; style: CutStyle; pieces: CutPiece[]; edges: CutEdge[]; mazeTopology?: MazeTopology };
 
 const point = (x: number, y: number) => ({ x, y });
 const key = (axis: "h" | "v", row: number, col: number) => axis + ":" + row + ":" + col;

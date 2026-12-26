@@ -67,6 +67,17 @@ The same category catalog can supply outer silhouettes, inner-piece themes, or b
 
 For a new template, the geometry is prepared and validated offline before it enters the selectable library. V1 does not generate new animal silhouettes or user-defined figure templates at runtime.
 
+## Internal-piece design modes
+
+The design model has two mutually exclusive modes, independent of the selected outer silhouette:
+
+- **Uniform style:** one internal geometry family partitions the complete silhouette. Supported selections include Organic/Amoeba, Organic/Coral, Voronoi, Maze, Dendrite and Handcrafted. A cat silhouette can therefore contain only Dendrite cuts, only Maze cuts, or another single selected style.
+- **Animal-figure composite:** prepared animal silhouettes are independent real cut pieces. The remaining area is filled with one selected geometry family or explicit per-region style overrides. Animal motifs are not artwork overlays and may not overlap.
+
+Organic has two approved initial profiles: **Amoeba** (smooth, rounded, flowing boundaries) and **Coral** (more irregular, branching-flow character with stronger S-shaped shared seams). The profile is selected under the Organic family.
+
+The uniform-style silhouette pipeline now clips canonical straight cell domains to a reviewed outer contour and is connected to Puzzle Studio for supported styles. Organic subprofile selection is exposed in the Studio. The composite geometry core clips motifs to the outer domain, rejects disconnected/out-of-bounds/overlapping motifs, subtracts their union, clips filler candidates into the remainder and validates area conservation plus shared-edge ownership. The visual Composer controls for placing multiple animal motifs and assigning mixed filler regions, and stress fixtures for arbitrary concave/holed layouts, are still outstanding.
+
 ## Geometry engine layers
 1. **Style adapters:** Organic, Maze, Dendrite, Handcrafted, Voronoi and Figural/Whimsy.
 2. **Geometry core:** normalized coordinates, deterministic operations and polygon processing.

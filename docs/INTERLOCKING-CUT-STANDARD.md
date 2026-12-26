@@ -65,7 +65,19 @@ The presets are starting points only. Physical dimensions are evaluated after th
 - The shared-edge cut engine implements Grid, Angular, Classic, Organic-style grid seams and Handcrafted-style grid seams over a rectangular adjacency graph. The Organic and Handcrafted grid modes are still variations of rectangular adjacency, not independent irregular tessellations.
 - Voronoi cells are converted into a canonical edge graph. Internal Voronoi boundaries are represented once and rendered as shared cubic curves; the board perimeter remains uncurved.
 - The cut validator checks reciprocal edge use, owner metadata consistency, duplicate edge IDs, non-finite coordinates and incomplete curve definitions. Tests also check that organic curve control points remain within the board.
-- The legacy `generatePuzzle` function still creates convex Voronoi-like cells with style-dependent seed placement. It is not a dedicated implementation of Maze, Dendrite, Figural or Radial.
+- A new independent cut-engine module now provides four separate preview generators: Organic uses a staggered seed field with centroidal relaxation; Maze uses an orthogonal room partition with deterministic irregular row/column boundaries; Dendrite uses recursive branching polygon splits; Handcrafted uses a jittered seed field with controlled irregularity and its own curved shared seams. Their outputs are converted to a canonical shared-edge graph, including T-junction subdivision so long edges are split wherever neighboring polygons introduce a vertex.
+- These three generators are connected to the Puzzle Studio shared-edge selector and the administrator's geometry test center. The legacy `generatePuzzle` function remains unchanged and still produces Voronoi-like cells for its legacy styles.
+- Organic exposes two deterministic preview profiles: **Amoeba** uses a more relaxed seed field and smooth rounded shared seams; **Coral** uses a less-relaxed, warped seed field and stronger S-shaped shared seams. Both retain the canonical shared-edge graph. These are approved visual profiles, not yet a curated hand-authored pattern library or manufacturing-certified geometry.
+- The independent-engine tests cover deterministic output, distinct geometry output, reciprocal edge ownership, board bounds and stress fixtures across multiple piece counts/seeds. Area coverage and convex-piece overlap are checked by the current preview validator, but exact polygon-union proof for arbitrary concave/curved outputs and SVG-rendered fixture review are still required before claiming geometric correctness.
+- Figural motif insertion, silhouette clipping with topology preservation, transition adapters, kerf compensation and machine-specific manufacturing validation remain future work.
 - Figural motif insertion, silhouette clipping with topology preservation, true irregular Organic tessellation, transition adapters, kerf compensation and machine-specific manufacturing validation remain future work.
 
 A style must not be described as production-ready or laser-ready until its own geometry, visual fixtures, coverage/overlap validation and manufacturing constraints have been verified.
+
+
+## Manufacturing preflight additions
+
+- Minimum piece width is measured using convex-hull caliper widths, so narrow diagonal pieces are not incorrectly accepted by an axis-aligned bounding box.
+- Manufacturing profile values (kerf, minimum area, minimum piece width and minimum feature) must be finite and positive.
+- The laser paint-color rule is enforced as metadata validation: no merged piece may be assigned more than three distinct paint colors. Automatic raster artwork color segmentation and assignment are not implemented yet.
+- Kerf compensation remains fail-closed for unsupported curved or non-rectangular toolpaths; passing the preview geometry validator does not mean the output is machine-ready.

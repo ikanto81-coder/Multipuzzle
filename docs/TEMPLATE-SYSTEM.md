@@ -39,7 +39,7 @@ Every bundle stores:
 - artwork option IDs, source assets, mode and exact crop/fit transforms;
 - canonical canvas dimensions and aspect ratio;
 - minimum feature width, bridge width and piece-area constraints;
-- validation status for contour validity, coverage, gaps, overlaps, connectivity and artwork alignment;
+- validation status for contour validity, coverage, gaps, overlaps, connectivity, artwork alignment and asset licensing;
 - provenance and license metadata for each silhouette and artwork asset.
 
 ## Catalog rules
@@ -56,7 +56,7 @@ Every bundle stores:
 1. Create and normalize an outer silhouette.
 2. Prepare the inner puzzle partition to fill that exact silhouette.
 3. Create thematic-fill and/or full-figure artwork options at the same canonical dimensions.
-4. Validate geometry, topology, manufacturing constraints and artwork fit.
+4. Validate geometry, topology, artwork fit and asset provenance/license.
 5. Store the bundle manifest and assets in the fixed catalog.
 6. Expose the bundle to the user only after all required validation passes.
 
@@ -76,7 +76,9 @@ This example defines the intended structure. It is not a claim that the assets h
 
 The repository now contains the first reindeer outer-silhouette SVG, a mountain/forest thematic artwork SVG, a full-figure reindeer artwork SVG, a typed fixed-template catalog entry and a Figural preview workflow.
 
-**Important limitation:** the current interior is still a clipped Voronoi visual preview. It is not yet a set of animal-shaped piece contours and has not passed manufacturing geometry validation. The bundle must remain marked preview-only until the true interior partition and topology tests are implemented.
+**Current geometry implementation:** the reindeer preview now uses six separate stylized North American animal motif pieces (mountain goat, bighorn sheep, grizzly bear, mountain lion, elk and lynx), with the remaining silhouette area filled by deterministic Voronoi pieces. The default preset uses a fixed seed and piece target; uploaded outer silhouettes are parsed separately and can be used with the same inner motif family. The generator checks area coverage, connected components, motif overlap and reciprocal shared-edge ownership.
+
+**Release limitation:** the generated geometry is still a deterministic preview preset, not yet a persisted, hand-curated static bundle. Its complete topology, artwork alignment and asset-license review remain outstanding. Machine-specific kerf/bridge checks and per-piece paint-color limits are outside the standalone Multipuzzle scope. The nine-category catalog is not populated with validated bundles. Keep the template marked preview-only until the standalone geometry, artwork, provenance and static-asset gates are complete.
 
 
 ## Multi-style template composition
@@ -87,4 +89,4 @@ Prepared templates are reusable modules. A composition can place multiple templa
 
 A composition is accepted only when the transformed piece set forms a valid partition of the target board: no uncovered area, no overlaps and no geometry outside the board. Style boundaries are not required to match; the composed output is a single shared cut layout. Artwork is applied only after geometry is finalized and never changes the cut lines.
 
-The first implementation provides the typed composition model, deterministic transforms and area-based partition validation. It is a geometry foundation, not yet a user-facing drag-and-drop composition editor or a manufacturing certification.
+The first implementation provides the typed composition model, deterministic transforms and area-based partition validation. It is a geometry foundation, not yet a complete user-facing multi-template composition editor.
