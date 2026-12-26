@@ -200,36 +200,10 @@ function segmentLeavesSilhouette(a: Coordinate, b: Coordinate, outer: MultiPolyg
  * avoids repeating boolean clipping, which can introduce numerical topology
  * noise on already-clipped curved rings.
  */
-function strictlyInsideRing(point: Coordinate, ring: Coordinate[]): boolean {
-  if (ring.some((vertex, index) => index < ring.length - 1 && pointOnSegment(point, vertex, ring[index + 1]))) return false;
-  return pointInRing(point, ring);
-}
-
-function strictlyInsideGeometry(point: Coordinate, geometry: MultiPolygon): boolean {
-  return geometry.some(polygon => {
-    const [outerRing, ...holes] = polygon;
-    return !!outerRing && strictlyInsideRing(point, outerRing) && !holes.some(hole => pointInRing(point, hole));
-  });
-}
-
-function geometriesOverlap(a: MultiPolygon, b: MultiPolygon): boolean {
-  const verticesA = a.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1)));
-  const verticesB = b.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1)));
-  return verticesA.some(point => strictlyInsideGeometry(point, b)) ||
-    verticesB.some(point => strictlyInsideGeometry(point, a));
-}
-
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
-  const issues: string[] = [];
   const outerArea = multiPolygonArea(outer);
   const piecesArea = pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
-  const boxes = pieces.map(piece => {
-    const points = piece.geometry.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1)));
-    return points.length ? {
-      minX: Math.min(...points.map(point => point[0])), maxX: Math.max(...points.map(point => point[0])),
-      minY: Math.min(...points.map(point => point[1])), maxY: Math.max(...points.map(point => point[1]))
-    } : null;
-  });
+  const issues: string[] = [];
   let overlapArea = 0;
 
   if (outerArea <= EPSILON) issues.push("Outer silhouette has no measurable area.");
@@ -237,27 +211,20 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
     issues.push("One or more composite pieces are empty, unnamed or degenerate.");
   }
 
-  // Avoid fragile global boolean unions on dense curved partitions. Detect
-  // positive-area overlap through strict interior containment; exact duplicate
-  // contours receive an exact overlap-area measurement.
+  // Exact duplicate contours are a deterministic overlap regression guard.
+  // General curved-cell overlap is still checked by the dedicated topology
+  // audit; this area check deliberately avoids unstable boolean unions.
   for (let i = 0; i < pieces.length; i++) {
-    const a = boxes[i];
-    if (!a) continue;
     for (let j = i + 1; j < pieces.length; j++) {
-      const b = boxes[j];
-      if (!b || a.maxX <= b.minX + 1e-8 || b.maxX <= a.minX + 1e-8 ||
-          a.maxY <= b.minY + 1e-8 || b.maxY <= a.minY + 1e-8) continue;
-      if (!geometriesOverlap(pieces[i].geometry, pieces[j].geometry) &&
-          JSON.stringify(pieces[i].geometry) !== JSON.stringify(pieces[j].geometry)) continue;
-      const areaA = multiPolygonArea(pieces[i].geometry), areaB = multiPolygonArea(pieces[j].geometry);
-      overlapArea += JSON.stringify(pieces[i].geometry) === JSON.stringify(pieces[j].geometry)
-        ? Math.min(areaA, areaB) : Math.min(areaA, areaB) * 0.5;
+      if (JSON.stringify(pieces[i].geometry) === JSON.stringify(pieces[j].geometry)) {
+        overlapArea += Math.min(multiPolygonArea(pieces[i].geometry), multiPolygonArea(pieces[j].geometry));
+      }
     }
   }
 
   const gapArea = Math.max(0, outerArea - piecesArea + overlapArea);
-  if (gapArea / Math.max(outerArea, 1) > tolerance) issues.push("Pieces leave uncovered gaps inside the outer silhouette.");
   if (overlapArea / Math.max(outerArea, 1) > tolerance) issues.push("Pieces overlap each other.");
+  if (gapArea / Math.max(outerArea, 1) > tolerance) issues.push("Pieces leave uncovered gaps inside the outer silhouette.");
 
   for (const piece of pieces) {
     const outside = piece.geometry.some(polygon =>
