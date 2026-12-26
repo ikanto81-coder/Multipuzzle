@@ -95,7 +95,7 @@ export default function CompositeAnimalComposer({ onBack }: { onBack: () => void
       outerSilhouetteId: "na-mountain.reindeer.v1",
       designMode: "animal-figures-and-fill",
       fillerStyle,
-      selectedAnimalMotifs: activeMotifs.map(piece => ({ id: piece.id, label: piece.label })),
+      selectedAnimalMotifs: activeMotifs.map(piece => ({ id: piece.id, label: piece.label, transform: motifTransforms[piece.id] ?? { x: 0, y: 0, scale: 1, rotation: 0 }, geometry: piece.geometry })),
       validation: composition.validation,
       sharedEdges: composition.sharedEdges,
       pieces: composition.pieces
