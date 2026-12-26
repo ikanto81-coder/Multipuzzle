@@ -3,6 +3,8 @@ import {
   figureCategories, inspectSvgMarkup, validateFigureAsset,
   type FigureAsset, type FigureManifest, type SvgInspection
 } from "./figureLibrary";
+import { standardSilhouettes, standardSilhouetteGroups } from "./standardSilhouettes";
+import { createFigureGroup, validateFigureGroupManifest, type FigureGroupManifest } from "./figureGroups";
 
 type DraftFigure = FigureAsset & { previewUrl: string };
 const isHttpsUrl = (value: string) => {
