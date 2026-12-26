@@ -135,7 +135,7 @@ A bundle cannot be marked selectable until:
 4. The union of pieces equals the outer silhouette within defined numeric tolerance.
 5. No gaps or overlaps exist.
 6. Shared boundaries match exactly and adjacency is connected as intended.
-7. Minimum piece area and manufacturable feature constraints pass.
+7. Minimum piece area and geometric quality constraints pass.
 8. Artwork dimensions, mask and fit transform match the bundle.
 
 ## Asset and license policy
@@ -155,7 +155,7 @@ Do not import assets with unclear licensing. Silhouette licensing and artwork li
 2. Prepare each outer silhouette as a normalized, cut-ready vector.
 3. Prepare compatible inner puzzle geometry for the chosen theme.
 4. Create thematic-fill and full-figure artwork variants at the bundle's canonical dimensions.
-5. Validate geometry, coverage, topology, manufacturing constraints and artwork fit.
+5. Validate geometry, coverage, topology and artwork fit.
 6. Save the complete bundle manifest and assets in the fixed template library.
 7. In the product, the user selects a ready bundle and optionally uploads a personal photo.
 
@@ -169,5 +169,5 @@ No dynamic shape authoring, AI-generated template creation or user editing of si
 - The deterministic inner preview contains six stylized motif pieces (mountain goat, bighorn sheep, grizzly bear, mountain lion, elk and lynx) plus Voronoi remainder pieces. Its fixed app preset targets 72 pieces with seed 17.
 - The generator audits area coverage, motif overlap, connected components and shared-edge ownership. It is still a preview generator; the complete geometry is not yet persisted as a versioned static JSON asset.
 - Uploaded PNG/JPG/WebP outer silhouettes can be extracted, reviewed over the source image, adjusted through alpha/background thresholds and explicitly approved. Direct contour-node editing is not implemented.
-- A typed bundle contract now requires provenance, commercial-use permission and explicit geometry/artwork/manufacturing/license validation gates before a bundle can be marked selectable.
-- The other eight categories remain unpopulated. The current reindeer bundle remains preview-only until artwork-fit, machine-specific manufacturing, kerf/bridge, static asset persistence and license review are complete.
+- A typed bundle contract requires provenance, commercial-use permission and explicit geometry/artwork/license validation gates before a bundle can be marked selectable.
+- The other eight categories remain unpopulated. The current reindeer bundle remains preview-only until artwork-fit, static asset persistence, topology and license review are complete. Machine-specific manufacturing and per-piece paint-color checks are outside the standalone product.
