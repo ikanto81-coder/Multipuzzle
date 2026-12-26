@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeAnimalFigurePuzzle, generateCompositePuzzleFromStyle } from "./compositePuzzle";
+import { composeAnimalFigurePuzzle, generateCompositePuzzleFromStyle, validateCompositePartition } from "./compositePuzzle";
 import type { MultiPolygon } from "./figuralGeometry";
 import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
 import { REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
@@ -88,6 +88,40 @@ describe("composite animal figure puzzle", () => {
       fillerCandidates: cells,
       fillerStyle: "organic-coral"
     })).toThrow(/overlap/);
+  });
+
+
+  it("rejects a piece edge that crosses an interior silhouette hole", () => {
+    const holedOuter: MultiPolygon = [[[
+      [0, 0], [100, 0], [100, 100], [0, 100], [0, 0]
+    ], [
+      [40, 40], [40, 60], [60, 60], [60, 40], [40, 40]
+    ]]];
+    const crossingPiece: MultiPolygon = [[[
+      [20, 45], [80, 45], [80, 55], [20, 55], [20, 45]
+    ]]];
+    const result = validateCompositePartition(holedOuter, [{
+      id: "crosses-hole", label: "Hole crossing", role: "filler",
+      style: "organic-amoeba", geometry: crossingPiece
+    }]);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue => issue.includes("crosses a hole/boundary"))).toBe(true);
+  });
+
+  it("rejects a piece edge crossing a concave indentation even when its vertices are inside", () => {
+    const concaveOuter: MultiPolygon = [[[
+      [0, 0], [100, 0], [100, 100], [70, 100],
+      [70, 30], [30, 30], [30, 100], [0, 100], [0, 0]
+    ]]];
+    const bridgePiece: MultiPolygon = [[[
+      [20, 20], [80, 20], [80, 25], [20, 25], [20, 20]
+    ]]];
+    const result = validateCompositePartition(concaveOuter, [{
+      id: "crosses-notch", label: "Concavity crossing", role: "filler",
+      style: "organic-coral", geometry: bridgePiece
+    }]);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some(issue => issue.includes("crosses a hole/boundary"))).toBe(true);
   });
 
   it("rejects an animal motif that crosses the outer silhouette", () => {
