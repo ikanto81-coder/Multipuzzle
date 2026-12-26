@@ -146,6 +146,37 @@ export function auditCompositeSharedEdges(outer: MultiPolygon, pieces: Composite
  * validate area conservation and ensure every output piece stays inside the
  * outer contour. Shared-edge diagnostics are reported separately.
  */
+function pointOnSegment(point: Coordinate, a: Coordinate, b: Coordinate): boolean {
+  const cross = (point[0] - a[0]) * (b[1] - a[1]) - (point[1] - a[1]) * (b[0] - a[0]);
+  if (Math.abs(cross) > 1e-6) return false;
+  const dot = (point[0] - a[0]) * (b[0] - a[0]) + (point[1] - a[1]) * (b[1] - a[1]);
+  const length2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+  return dot >= -1e-6 && dot <= length2 + 1e-6;
+}
+
+function pointInRing(point: Coordinate, ring: Coordinate[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[j], b = ring[i];
+    if (pointOnSegment(point, a, b)) return true;
+    if ((a[1] > point[1]) !== (b[1] > point[1]) &&
+        point[0] < ((b[0] - a[0]) * (point[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInMultiPolygon(point: Coordinate, geometry: MultiPolygon): boolean {
+  return geometry.some(polygon => {
+    const [outerRing, ...holes] = polygon;
+    return !!outerRing && pointInRing(point, outerRing) && !holes.some(hole => pointInRing(point, hole));
+  });
+}
+
+/**
+ * Generation clips the style-cell partition to the silhouette once. Validation
+ * avoids repeating boolean clipping, which can introduce numerical topology
+ * noise on already-clipped curved rings.
+ */
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
   const outerArea = multiPolygonArea(outer);
   const piecesArea = pieces.reduce((sum, piece) => sum + multiPolygonArea(piece.geometry), 0);
@@ -157,9 +188,10 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
     issues.push("One or more composite pieces are empty or degenerate.");
   }
   for (const piece of pieces) {
-    const clippedArea = multiPolygonArea(clipToSilhouette(piece.geometry, outer));
-    const pieceArea = multiPolygonArea(piece.geometry);
-    if (Math.abs(pieceArea - clippedArea) / Math.max(pieceArea, 1) > tolerance) {
+    const outside = piece.geometry.some(polygon =>
+      polygon.some(ring => ring.slice(0, -1).some(point => !pointInMultiPolygon(point, outer)))
+    );
+    if (outside) {
       issues.push(`Piece "${piece.id}" extends outside the outer silhouette.`);
       break;
     }
