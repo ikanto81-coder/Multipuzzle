@@ -114,7 +114,7 @@ describe("composite animal figure puzzle", () => {
       [70, 30], [30, 30], [30, 100], [0, 100], [0, 0]
     ]]];
     const bridgePiece: MultiPolygon = [[[
-      [20, 20], [80, 20], [80, 25], [20, 25], [20, 20]
+      [20, 45], [80, 45], [80, 55], [20, 55], [20, 45]
     ]]];
     const result = validateCompositePartition(concaveOuter, [{
       id: "crosses-notch", label: "Concavity crossing", role: "filler",
