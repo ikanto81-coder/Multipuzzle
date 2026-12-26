@@ -38,6 +38,7 @@
 - [x] Add canonical shared-edge ownership and opposite-direction checks for composite pieces.
 - [ ] Stress-test shared-edge validation on arbitrary concave and holed composite pieces.
 - [x] Connect uniform-style silhouette selection and Organic subprofile selector to Puzzle Studio.
+- [x] Add a live reference gallery for Cat/Amoeba, Cat/Coral and animal-motif composite/Voronoi examples.
 - [ ] Add visual controls for positioning multiple animal motifs and selecting mixed filler regions.
 
 ## Phase 3 — fixed animal template library
