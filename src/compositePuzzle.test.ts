@@ -28,6 +28,9 @@ describe("composite animal figure puzzle", () => {
     expect(result.pieces.filter(piece => piece.role === "animal-motif")).toHaveLength(2);
     expect(result.pieces.find(piece => piece.id === "cat-1")?.style).toBe("figural");
     expect(result.validation.valid).toBe(true);
+    expect(result.sharedEdges.internalEdgeCount).toBeGreaterThan(0);
+    expect(result.sharedEdges.issues).toEqual([]);
+    expect(result.valid).toBe(true);
     expect(result.validation.gapArea).toBeCloseTo(0, 5);
     expect(result.validation.overlapArea).toBeCloseTo(0, 5);
   });
