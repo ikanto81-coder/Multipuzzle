@@ -76,6 +76,15 @@
 - [x] Export PNG, editable SVG and template/geometry JSON.
 - [ ] Profile performance for larger piece counts.
 
+## Phase 4.5 — standard silhouette and thematic group library
+- [x] Add the permanent 19-shape standard silhouette catalog (geometric, organic, nature, vehicle and musical).
+- [x] Connect standard silhouette selection to the standalone Puzzle Studio outer-boundary workflow.
+- [x] Allow admin to create named thematic groups with one outer silhouette and multiple inner figure silhouettes.
+- [x] Generate motif pieces plus filler geometry for an admin-defined group and export SVG/JSON previews.
+- [x] Persist admin-created group manifests locally with JSON portability.
+- [ ] Add responsive visual review and editing of saved groups and motif placements.
+- [ ] Move group manifests and approved assets to authenticated server-side persistence.
+
 ## Acceptance criteria
 - The source image never affects geometry generation.
 - Users can select a geometry style without choosing a Figural template.
