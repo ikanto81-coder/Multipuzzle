@@ -48,6 +48,15 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
   }, []);
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem("multipuzzle.figure-groups.v1");
+      if (saved) setGroupManifest(JSON.parse(saved) as FigureGroupManifest);
+    } catch { setGroupMessage("Kayıtlı grup verisi okunamadı; boş katalog açıldı."); }
+    finally { setGroupsLoaded(true); }
+  }, []);
+
+  useEffect(() => {
+    if (!groupsLoaded) return;
     try { localStorage.setItem("multipuzzle.figure-groups.v1", JSON.stringify(groupManifest)); }
     catch { setGroupMessage("Tarayıcı depolaması dolu veya kullanılamıyor; grubu JSON olarak dışa aktar."); }
   }, [groupManifest, groupsLoaded]);
