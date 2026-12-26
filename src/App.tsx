@@ -255,7 +255,7 @@ export default function App() {
           <label className="field-label">Parça sayısı <b>{count}</b></label><input type="range" min="12" max="240" step="4" value={count} onChange={e => { setCount(Number(e.target.value)); }}/>
           <label className="field-label">Üretim tohumu <b>{seed}</b></label><input type="range" min="1" max="999" value={seed} onChange={e => { setSeed(Number(e.target.value)); }}/>
           <div className="section-heading"><span>03</span><h2>Görsel katmanı</h2></div>
-          <label className="upload-box"><input type="file" accept="image/*" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
+          <label className="upload-box"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Fotoğraf değiştir" : "Fotoğraf yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
           {photo && <><button className="clear-photo" onClick={() => { setPhoto(null); }}>Fotoğrafı kaldır</button></>}
         </>}
         <div className="section-heading"><span>05</span><h2>Görsel ölçeği ve açısı</h2></div>
