@@ -30,10 +30,15 @@
 - [x] Clip filler geometry into the remaining silhouette area after animal motifs are placed.
 - [x] Reject animal motifs that overlap, cross the outer silhouette or are disconnected.
 - [x] Add tests for motif preservation, overlap rejection, containment and complete partition coverage.
+- [x] Add uniform-style silhouette clipping so a custom animal outline can be filled by one selected internal style.
+- [x] Keep canonical straight cell geometry for boolean clipping, applying smooth Organic seams only in the rendering path.
+- [x] Connect the Amoeba / Coral selector and custom silhouette import flow to Puzzle Studio.
+- [x] Include the clipped uniform silhouette geometry in JSON export.
 - [ ] Add visual regression fixtures for Amoeba, Coral and mixed animal/filler compositions.
 - [x] Add canonical shared-edge ownership and opposite-direction checks for composite pieces.
 - [ ] Stress-test shared-edge validation on arbitrary concave and holed composite pieces.
-- [ ] Connect the design modes and Organic subprofile selector to the visual Composer.
+- [x] Connect uniform-style silhouette selection and Organic subprofile selector to Puzzle Studio.
+- [ ] Add visual controls for positioning multiple animal motifs and selecting mixed filler regions.
 
 ## Phase 3 — fixed animal template library
 - [x] Define the three-layer template concept: outer silhouette, inner geometry and artwork.
