@@ -66,4 +66,4 @@ Both profiles use the same canonical shared-edge ownership model. A boundary is 
 
 ## Current implementation scope
 
-The repository now contains typed design modes, Organic profile selection (Amoeba / Coral), a composite partition builder that keeps animal motifs as separate cut pieces, and tests for overlap, containment and coverage. These are geometry-core foundations. They do not yet constitute a finished visual composer, a curated licensed animal library, a complete shared-edge audit for every arbitrary concave composition, or manufacturing certification.
+The repository now contains typed design modes, Organic profile selection (Amoeba / Coral), a composite partition builder that keeps animal motifs as separate cut pieces, and tests for overlap, containment, coverage and canonical shared-edge ownership with opposite traversal checks. These are geometry-core foundations. They do not yet constitute a finished visual composer, a curated licensed animal library, a complete shared-edge audit for every arbitrary concave composition, or manufacturing certification.
