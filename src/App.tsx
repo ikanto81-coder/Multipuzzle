@@ -10,6 +10,7 @@ import FigureLibraryAdmin from "./FigureLibraryAdmin";
 import AdminDashboard from "./AdminDashboard";
 import AdminTestCenter from "./AdminTestCenter";
 import ReferenceDesignGallery from "./ReferenceDesignGallery";
+import CompositeAnimalComposer from "./CompositeAnimalComposer";
 import TemplateCatalogPanel from "./TemplateCatalogPanel";
 import TemplateComposer from "./TemplateComposer";
 import SilhouetteImporter from "./SilhouetteImporter";
@@ -36,7 +37,7 @@ export default function App() {
   const [showFigureAdmin, setShowFigureAdmin] = useState(false);
   const [showTemplateCatalog, setShowTemplateCatalog] = useState(false);
   const [showComposer, setShowComposer] = useState(false);
-  const [view, setView] = useState<"dashboard" | "studio" | "tests" | "references">("dashboard");
+  const [view, setView] = useState<"dashboard" | "studio" | "tests" | "references" | "composite-animal">("dashboard");
   const [style, setStyle] = useState<PuzzleStyle>("organic");
   const [useSharedEdgeEngine, setUseSharedEdgeEngine] = useState(true);
   const [cutStyle, setCutStyle] = useState<CutStyle>("organic");
@@ -252,7 +253,7 @@ export default function App() {
     {showFigureAdmin && <FigureLibraryAdmin onClose={() => setShowFigureAdmin(false)} /> }
     {showTemplateCatalog && <TemplateCatalogPanel onClose={() => setShowTemplateCatalog(false)} onSelect={templateId => { setSelectedTemplateId(templateId); setCustomSilhouette(null); setStyle("figural"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} /> }
     {showComposer && <TemplateComposer onClose={() => setShowComposer(false)} /> }
-    {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} onOpenTests={() => setView("tests")} onOpenTemplates={() => setShowTemplateCatalog(true)} onOpenComposer={() => setShowComposer(true)} onOpenReferences={() => setView("references")} /> : view === "tests" ? <AdminTestCenter onBack={() => setView("dashboard")} /> : view === "references" ? <ReferenceDesignGallery onBack={() => setView("dashboard")} /> : <>
+    {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} onOpenTests={() => setView("tests")} onOpenTemplates={() => setShowTemplateCatalog(true)} onOpenComposer={() => setShowComposer(true)} onOpenReferences={() => setView("references")} onOpenCompositeAnimal={() => setView("composite-animal")} /> : view === "tests" ? <AdminTestCenter onBack={() => setView("dashboard")} /> : view === "references" ? <ReferenceDesignGallery onBack={() => setView("dashboard")} /> : view === "composite-animal" ? <CompositeAnimalComposer onBack={() => setView("dashboard")} /> : <>
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
     <section className="workspace">
       <aside className="controls">
