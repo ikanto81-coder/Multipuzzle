@@ -58,8 +58,13 @@ export default function FigureLibraryAdmin({ onClose }: { onClose: () => void })
         outerSilhouetteId: groupOuter, innerFigureIds: groupInner
       });
       setGroupManifest(next);
+      const created = next.groups[next.groups.length - 1];
+      const generated = generateFigureGroupPartition(created, 72, 17);
+      setGroupPackage(generated);
       setGroupName(""); setGroupDescription("");
-      setGroupMessage("Puzzle grubu kaydedildi. Dış siluet ve iç figür paketi hazırlandı.");
+      setGroupMessage(generated.validation.valid
+        ? "Puzzle grubu kaydedildi; iç figürler ve tamamlayıcı parçalar üretildi."
+        : "Grup kaydedildi ancak geometri ön kontrolü başarısız: " + generated.validation.issues.join(" "));
     } catch (error) {
       setGroupMessage(error instanceof Error ? error.message : "Grup oluşturulamadı.");
     }
