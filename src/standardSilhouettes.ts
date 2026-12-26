@@ -4,36 +4,52 @@ export type StandardSilhouetteId =
   | "guitar" | "saxophone" | "electric-guitar" | "piano";
 
 export type StandardSilhouette = {
-  id: StandardSilhouetteId;
-  name: string;
+  id: StandardSilhouetteId; name: string;
   group: "geometric" | "organic" | "nature" | "vehicle" | "musical";
-  path: string;
-  description: string;
+  path: string; description: string;
 };
 
-const standard = (id: StandardSilhouetteId, name: string, group: StandardSilhouette["group"], path: string, description: string): StandardSilhouette =>
-  ({ id, name, group, path, description });
+const polygon = (points: Array<[number, number]>) =>
+  "M " + points.map(point => point.join(" ")).join(" L ") + " Z";
+const ellipsePoints = (cx: number, cy: number, rx: number, ry: number, count = 40) =>
+  Array.from({ length: count }, (_, i) => {
+    const angle = Math.PI * 2 * i / count;
+    return [Math.round(cx + Math.cos(angle) * rx), Math.round(cy + Math.sin(angle) * ry)] as [number, number];
+  });
+const regularPolygon = (cx: number, cy: number, radius: number, sides: number, rotation = -Math.PI / 2) =>
+  Array.from({ length: sides }, (_, i) => {
+    const angle = rotation + Math.PI * 2 * i / sides;
+    return [Math.round(cx + Math.cos(angle) * radius), Math.round(cy + Math.sin(angle) * radius)] as [number, number];
+  });
+const starPoints = (cx: number, cy: number, outer: number, inner: number, count = 5) =>
+  Array.from({ length: count * 2 }, (_, i) => {
+    const angle = -Math.PI / 2 + Math.PI * i / count;
+    const radius = i % 2 === 0 ? outer : inner;
+    return [Math.round(cx + Math.cos(angle) * radius), Math.round(cy + Math.sin(angle) * radius)] as [number, number];
+  });
+const standard = (id: StandardSilhouetteId, name: string, group: StandardSilhouette["group"], points: Array<[number, number]>, description: string): StandardSilhouette =>
+  ({ id, name, group, path: polygon(points), description });
 
 export const standardSilhouettes: StandardSilhouette[] = [
-  standard("square", "Kare", "geometric", "M180 90 H820 V610 H180 Z", "Dört eşit kenarlı temel şekil."),
-  standard("rectangle", "Dikdörtgen", "geometric", "M100 190 H900 V510 H100 Z", "Karşılıklı kenarları eşit dikdörtgen."),
-  standard("circle", "Daire", "geometric", "M500 70 A310 310 0 1 1 499.9 70 Z", "Dairesel dış sınır."),
-  standard("ellipse", "Elips", "geometric", "M500 350 A410 250 0 1 1 499.9 350 Z", "Yatay elips dış sınırı."),
-  standard("triangle", "Üçgen", "geometric", "M500 70 L930 620 H70 Z", "Üç köşeli temel şekil."),
-  standard("pentagon", "Beşgen", "geometric", "M500 55 L925 365 L760 650 H240 L75 365 Z", "Beş kenarlı çokgen."),
-  standard("hexagon", "Altıgen", "geometric", "M260 80 H740 L950 350 L740 620 H260 L50 350 Z", "Altı kenarlı çokgen."),
-  standard("diamond", "Karo", "geometric", "M500 55 L930 350 L500 645 L70 350 Z", "Eşkenar dörtgen / karo."),
-  standard("amoeba", "Ameba", "organic", "M500 70 C650 30 690 180 820 190 C970 250 860 390 900 490 C900 630 700 600 610 650 C460 710 390 590 270 620 C100 590 180 430 90 340 C30 210 230 190 300 120 C360 60 430 110 500 70 Z", "Akışkan organik dış sınır."),
-  standard("star", "Yıldız", "nature", "M500 45 L610 280 L870 300 L670 470 L730 690 L500 560 L270 690 L330 470 L130 300 L390 280 Z", "Beş uçlu yıldız."),
-  standard("sun", "Güneş", "nature", "M500 170 L555 55 L610 170 L735 100 L730 235 L875 250 L780 350 L875 450 L730 465 L735 600 L610 530 L555 645 L500 530 L445 645 L390 530 L265 600 L270 465 L125 450 L220 350 L125 250 L270 235 L265 100 L390 170 L445 55 Z", "Işınlı güneş silueti."),
-  standard("apple", "Elma", "nature", "M500 190 C390 110 230 150 170 300 C100 470 250 650 390 650 C450 650 470 620 500 620 C530 620 550 650 610 650 C750 650 900 470 830 300 C770 150 610 110 500 190 Z M500 190 C480 110 510 65 590 45", "Yapraklı elma silueti."),
-  standard("pear", "Armut", "nature", "M500 70 C390 70 430 220 350 300 C220 410 170 600 350 650 C460 680 540 680 650 650 C830 600 780 410 650 300 C570 220 610 70 500 70 Z", "Armut dış sınırı."),
-  standard("car", "Araba", "vehicle", "M120 430 L170 300 H330 L420 190 H680 L790 300 H850 L900 430 V540 H120 Z M280 540 A75 75 0 1 0 430 540 A75 75 0 1 0 280 540 Z M650 540 A75 75 0 1 0 800 540 A75 75 0 1 0 650 540 Z", "Binek otomobil dış silueti."),
-  standard("grader", "Grayder", "vehicle", "M90 420 H260 L330 300 H590 L700 390 H900 V520 H90 Z M180 520 A75 75 0 1 0 330 520 A75 75 0 1 0 180 520 Z M650 520 A75 75 0 1 0 800 520 A75 75 0 1 0 650 520 Z", "İş makinesi / grayder silueti."),
-  standard("guitar", "Gitar", "musical", "M500 90 C390 90 350 190 390 280 C270 240 170 330 190 440 C210 560 350 600 440 520 C480 490 490 450 500 420 C510 450 520 490 560 520 C650 600 790 560 810 440 C830 330 730 240 610 280 C650 190 610 90 500 90 Z", "Akustik gitar dış silueti."),
-  standard("saxophone", "Saksafon", "musical", "M600 60 C760 90 790 220 700 330 C630 420 660 500 790 540 C900 580 850 680 730 650 C560 610 500 500 580 370 C650 250 650 190 570 170 C500 150 470 220 500 280 L420 310 C350 190 430 50 600 60 Z", "Saksafon dış silueti."),
-  standard("electric-guitar", "Elektro gitar", "musical", "M500 100 L550 245 L680 220 L760 300 L720 390 L650 450 L610 610 H520 L500 450 L480 610 H390 L350 450 L280 390 L240 300 L320 220 L450 245 Z", "Elektro gitar dış silueti."),
-  standard("piano", "Piyano", "musical", "M130 170 H870 V620 H130 Z M220 170 V430 H310 V170 M400 170 V430 H490 V170 M580 170 V430 H670 V170 M760 170 V430 H850 V170", "Dik piyano dış sınırı.")
+  standard("square", "Kare", "geometric", [[180,90],[820,90],[820,610],[180,610]], "Dört eşit kenarlı temel şekil."),
+  standard("rectangle", "Dikdörtgen", "geometric", [[100,190],[900,190],[900,510],[100,510]], "Karşılıklı kenarları eşit dikdörtgen."),
+  standard("circle", "Daire", "geometric", ellipsePoints(500,350,300,300), "Dairesel dış sınır."),
+  standard("ellipse", "Elips", "geometric", ellipsePoints(500,350,410,250), "Yatay elips dış sınırı."),
+  standard("triangle", "Üçgen", "geometric", [[500,70],[930,620],[70,620]], "Üç köşeli temel şekil."),
+  standard("pentagon", "Beşgen", "geometric", regularPolygon(500,350,310,5), "Beş kenarlı çokgen."),
+  standard("hexagon", "Altıgen", "geometric", regularPolygon(500,350,310,6,0), "Altı kenarlı çokgen."),
+  standard("diamond", "Karo", "geometric", [[500,55],[930,350],[500,645],[70,350]], "Eşkenar dörtgen / karo."),
+  standard("amoeba", "Ameba", "organic", [[500,70],[620,95],[690,175],[820,190],[900,280],[850,390],[900,490],[820,590],[700,600],[610,650],[500,620],[390,680],[270,620],[160,590],[180,470],[90,340],[130,230],[230,190],[300,120],[410,100]], "Akışkan organik dış sınır."),
+  standard("star", "Yıldız", "nature", starPoints(500,350,310,135), "Beş uçlu yıldız."),
+  standard("sun", "Güneş", "nature", [...starPoints(500,350,310,255,16)], "Işınlı güneş silueti."),
+  standard("apple", "Elma", "nature", [[500,190],[430,145],[330,150],[230,205],[170,310],[180,440],[250,560],[360,640],[450,650],[500,620],[550,650],[640,640],[750,560],[820,440],[830,310],[770,205],[670,150],[570,145]], "Yapraklı elma silueti."),
+  standard("pear", "Armut", "nature", [[500,70],[570,100],[590,190],[620,260],[720,350],[790,470],[750,570],[650,640],[500,670],[350,640],[250,570],[210,470],[280,350],[380,260],[410,190],[430,100]], "Armut dış sınırı."),
+  standard("car", "Araba", "vehicle", [[100,430],[150,310],[300,300],[410,190],[680,190],[790,300],[870,310],[920,430],[900,540],[100,540]], "Binek otomobil dış silueti."),
+  standard("grader", "Grayder", "vehicle", [[70,420],[250,420],[310,300],[590,300],[700,390],[920,390],[950,500],[840,540],[120,540],[70,500]], "İş makinesi / grayder silueti."),
+  standard("guitar", "Gitar", "musical", [[500,90],[590,110],[630,190],[610,260],[700,240],[790,280],[830,370],[800,470],[730,530],[640,540],[570,500],[530,440],[500,400],[470,440],[430,500],[360,540],[270,530],[200,470],[170,370],[210,280],[300,240],[390,260],[370,190],[410,110]], "Akustik gitar dış silueti."),
+  standard("saxophone", "Saksafon", "musical", [[600,60],[700,90],[770,170],[760,250],[700,330],[650,400],[650,470],[720,520],[830,540],[870,600],[820,660],[710,650],[600,600],[540,520],[540,450],[580,370],[650,280],[650,210],[600,170],[520,170],[470,220],[500,280],[420,310],[360,250],[360,160],[420,90],[500,60]], "Saksafon dış silueti."),
+  standard("electric-guitar", "Elektro gitar", "musical", [[500,90],[550,180],[650,180],[740,230],[790,320],[750,410],[680,460],[620,470],[600,630],[530,630],[500,470],[470,630],[400,630],[380,470],[320,460],[250,410],[210,320],[260,230],[350,180],[450,180]], "Elektro gitar dış silueti."),
+  standard("piano", "Piyano", "musical", [[130,170],[870,170],[870,620],[130,620]], "Dik piyano dış sınırı.")
 ];
 
 export const standardSilhouetteGroups = [
