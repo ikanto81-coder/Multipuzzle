@@ -29,13 +29,15 @@
 - [x] Add a composite partition builder that preserves animal silhouettes as real individual cut pieces.
 - [x] Clip filler geometry into the remaining silhouette area after animal motifs are placed.
 - [x] Reject animal motifs that overlap, cross the outer silhouette or are disconnected.
-- [x] Add tests for motif preservation, overlap rejection, containment and complete partition coverage.
+- [x] Add tests for motif preservation, motif-overlap rejection and containment.
+- [ ] Prove arbitrary piece-to-piece overlap and exact union coverage for every generated composite partition; current aggregate area check is not a sufficient proof.
 - [x] Add uniform-style silhouette clipping so a custom animal outline can be filled by one selected internal style.
 - [x] Keep canonical straight cell geometry for boolean clipping, applying smooth Organic seams only in the rendering path.
 - [x] Connect the Amoeba / Coral selector and custom silhouette import flow to Puzzle Studio.
 - [x] Include the clipped uniform silhouette geometry in JSON export.
 - [ ] Add visual regression fixtures for Amoeba, Coral and mixed animal/filler compositions.
-- [x] Add canonical shared-edge ownership and opposite-direction checks for composite pieces.
+- [x] Add canonical shared-edge ownership and opposite-direction diagnostics for composite pieces.
+- [ ] Promote shared-edge diagnostics to a strict topology/export gate after tolerance-safe matching is validated.
 - [ ] Stress-test shared-edge validation on arbitrary concave and holed composite pieces.
 - [x] Connect uniform-style silhouette selection and Organic subprofile selector to Puzzle Studio.
 - [x] Add a live reference gallery for Cat/Amoeba, Cat/Coral and animal-motif composite/Voronoi examples.
@@ -55,6 +57,7 @@
 - [x] Create the first reindeer outer-silhouette SVG and two dimension-matched artwork options (thematic landscape and full-figure illustration).
 - [x] Add the first fixed-template catalog entry and Figural UI preview selector.
 - [x] Replace the temporary clipped Voronoi preview with six closed stylized animal-shaped inner pieces for the North American wildlife theme, plus deterministic filler geometry.
+- [ ] Persist and review the six motif assets as a fixed, versioned, license-audited bundle; current composer output remains a generated preview.
 - [ ] Validate the complete reindeer bundle for closed contours, coverage, overlaps, shared edges and artwork alignment.
 - [x] Add a versioned, deterministic geometry snapshot schema with checksum validation, safe JSON import/export and a size limit.
 - [x] Expose a figural-only versioned geometry snapshot export, gated by partition and shared-edge validation.
@@ -64,6 +67,8 @@
 
 ## Phase 4 — product workflow
 - [x] Browse the fixed catalog by independent outer-silhouette and inner-theme categories; only the reindeer preview bundle is currently populated.
+- [x] Show six geometry-engine-generated inner-style previews (Amoeba, Coral, Voronoi, Maze, Dendrite, Handcrafted) in the catalog.
+- [ ] Connect style cards to an actual design selection and manufacturing profile; cards currently demonstrate geometry only.
 - [x] Add a multi-placement composer with transforms, overlap/bounds checks and SVG/JSON export for the current reindeer bundle.
 - [ ] Populate distinct fixed templates across all nine categories and allow the composer to select different template types.
 - [x] Select a compatible artwork option or upload a personal photo; scale and rotation controls are available.
