@@ -31,7 +31,8 @@
 - [x] Reject animal motifs that overlap, cross the outer silhouette or are disconnected.
 - [x] Add tests for motif preservation, overlap rejection, containment and complete partition coverage.
 - [ ] Add visual regression fixtures for Amoeba, Coral and mixed animal/filler compositions.
-- [ ] Add canonical shared-edge graph validation for arbitrary concave composite pieces.
+- [x] Add canonical shared-edge ownership and opposite-direction checks for composite pieces.
+- [ ] Stress-test shared-edge validation on arbitrary concave and holed composite pieces.
 - [ ] Connect the design modes and Organic subprofile selector to the visual Composer.
 
 ## Phase 3 — fixed animal template library
@@ -92,4 +93,4 @@
 - A single-style design selects one internal style for the entire outer silhouette (for example, cat + Dendrite or cat + Organic/Amoeba).
 - A composite animal design uses animal silhouettes as actual cut pieces, then fills the remaining silhouette with a selected geometry family. Artwork remains independent and cannot create or modify cut geometry.
 - Approved Organic profiles are Amoeba and Coral. They are selectable variants of the Organic family, not separate top-level geometry families.
-- The first composite geometry core is implemented and unit-tested, but visual composition UI, curated animal assets, canonical shared-edge proof for arbitrary concave layouts and manufacturing validation remain outstanding.
+- The first composite geometry core is implemented and unit-tested, but visual composition UI, curated animal assets, stress fixtures for arbitrary concave layouts and manufacturing validation remain outstanding.
