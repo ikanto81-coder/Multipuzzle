@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { composeAnimalFigurePuzzle, generateCompositePuzzleFromStyle } from "./compositePuzzle";
 import type { MultiPolygon } from "./figuralGeometry";
+import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
+import { REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
 
 const square: MultiPolygon = [[[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]];
 const animalA: MultiPolygon = [[[[10, 10], [30, 10], [30, 30], [10, 30], [10, 10]]]];
@@ -53,6 +55,24 @@ describe("composite animal figure puzzle", () => {
       expect(result.valid).toBe(true);
     }
   );
+
+  it("fills the reindeer silhouette around six separate wildlife motifs using Coral geometry", () => {
+    const prepared = generateNorthAmericanWildlifePartition(REINDEER_SILHOUETTE_GEOMETRY, 72, 17);
+    const animalMotifs = prepared.pieces
+      .filter(piece => piece.kind === "animal-motif")
+      .map(piece => ({ id: piece.id, label: piece.label ?? piece.id, geometry: piece.geometry }));
+    const result = generateCompositePuzzleFromStyle({
+      outer: REINDEER_SILHOUETTE_GEOMETRY,
+      animalMotifs,
+      fillerStyle: "organic-coral",
+      pieceCount: 72,
+      seed: 17,
+      width: 1000,
+      height: 700
+    });
+    expect(result.pieces.filter(piece => piece.role === "animal-motif")).toHaveLength(6);
+    expect(result.valid, result.validation.issues.join("; ")).toBe(true);
+  });
 
   it("rejects overlapping animal figures instead of merging them into one overlay", () => {
     const overlapping: MultiPolygon = [[[[20, 20], [40, 20], [40, 40], [20, 40], [20, 20]]]];
