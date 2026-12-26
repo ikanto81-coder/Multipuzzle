@@ -16,7 +16,8 @@ import TemplateComposer from "./TemplateComposer";
 import SilhouetteImporter from "./SilhouetteImporter";
 import type { ExtractedSilhouette } from "./silhouetteExtraction";
 import { generateNorthAmericanWildlifePartition } from "./northAmericanWildlife";
-import { REINDEER_SILHOUETTE_PATH, REINDEER_SILHOUETTE_GEOMETRY } from "./reindeerTemplate";
+import { REINDEER_SILHOUETTE_PATH } from "./reindeerTemplate";
+import { getTemplateSilhouettePath } from "./templateSilhouettePaths";
 import { multiPolygonToSvgPath, svgPathToMultiPolygon } from "./figuralGeometry";
 import { createGeometrySnapshot, serializeGeometrySnapshot } from "./geometrySnapshot";
 import { mazePassagePaths as buildMazePassagePaths } from "./mazeTopology";
@@ -46,7 +47,7 @@ export default function App() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [customSilhouette, setCustomSilhouette] = useState<ExtractedSilhouette | null>(null);
-  const activeOuterPath = customSilhouette?.path ?? REINDEER_SILHOUETTE_PATH;
+  const activeOuterPath = customSilhouette?.path ?? (style === "figural" ? getTemplateSilhouettePath(selectedTemplateId) : REINDEER_SILHOUETTE_PATH);
   const [showLines, setShowLines] = useState(true);
   const [artScale, setArtScale] = useState(100);
   const [artRotation, setArtRotation] = useState(0);
@@ -59,9 +60,9 @@ export default function App() {
   const cutPattern = useMemo(() => generateStyleCutPattern(cutStyle, count, seed, 1000, 700, organicVariant), [cutStyle, count, seed, organicVariant]);
   const figuralPartition = useMemo(() => {
     if (style !== "figural") return null;
-    const outer = customSilhouette ? svgPathToMultiPolygon(customSilhouette.path) : REINDEER_SILHOUETTE_GEOMETRY;
+    const outer = svgPathToMultiPolygon(activeOuterPath, 20);
     return generateNorthAmericanWildlifePartition(outer, 72, 17, 1000, 700);
-  }, [style, customSilhouette]);
+  }, [style, customSilhouette, activeOuterPath]);
   const figuralPaths = useMemo(
     () => figuralPartition?.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)) ?? [],
     [figuralPartition]
@@ -194,7 +195,7 @@ export default function App() {
   return <main className="app-shell">
     <header className="topbar"><div className="brand-mark">M</div><div><strong>Multipuzzle</strong><span>IMAGE TO PUZZLE STUDIO</span></div><div className="topbar-spacer"/><nav className="top-nav"><button className={view === "dashboard" ? "nav-active" : ""} onClick={() => setView("dashboard")}>Yönetim paneli</button><button className={view === "studio" ? "nav-active" : ""} onClick={() => setView("studio")}>Puzzle Studio</button></nav><button className="admin-launch" onClick={() => setShowTemplateCatalog(true)}>Şablon kataloğu</button><button className="admin-launch" onClick={() => setShowComposer(true)}>Kompozisyon</button><button className="admin-launch" onClick={() => setShowFigureAdmin(true)}>Figür kütüphanesi</button><span className="version">Admin Preview</span></header>
     {showFigureAdmin && <FigureLibraryAdmin onClose={() => setShowFigureAdmin(false)} /> }
-    {showTemplateCatalog && <TemplateCatalogPanel onClose={() => setShowTemplateCatalog(false)} onSelect={templateId => { setSelectedTemplateId(templateId); setCustomSilhouette(null); setStyle("figural"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} onSelectInnerStyle={selected => { if (selected === "organic-amoeba" || selected === "organic-coral") { setCutStyle("organic"); setOrganicVariant(selected === "organic-amoeba" ? "amoeba" : "coral"); } else { setCutStyle(selected); } setStyle("organic"); setUseSharedEdgeEngine(true); setCustomSilhouette(null); setShowTemplateCatalog(false); setView("studio"); }} /> }
+    {showTemplateCatalog && <TemplateCatalogPanel onClose={() => setShowTemplateCatalog(false)} onSelect={templateId => { const selected = fixedTemplates.find(item => item.id === templateId); setSelectedTemplateId(templateId); setArtworkMode(selected?.artworkOptions[0]?.mode ?? "full-figure"); setCustomSilhouette(null); setStyle("figural"); setUseSharedEdgeEngine(false); setShowTemplateCatalog(false); setView("studio"); }} onSelectInnerStyle={selected => { if (selected === "organic-amoeba" || selected === "organic-coral") { setCutStyle("organic"); setOrganicVariant(selected === "organic-amoeba" ? "amoeba" : "coral"); } else { setCutStyle(selected); } setStyle("organic"); setUseSharedEdgeEngine(true); setCustomSilhouette(null); setShowTemplateCatalog(false); setView("studio"); }} /> }
     {showComposer && <TemplateComposer onClose={() => setShowComposer(false)} /> }
     {view === "dashboard" ? <AdminDashboard onOpenStudio={() => setView("studio")} onOpenFigures={() => setShowFigureAdmin(true)} onOpenTests={() => setView("tests")} onOpenTemplates={() => setShowTemplateCatalog(true)} onOpenComposer={() => setShowComposer(true)} onOpenReferences={() => setView("references")} onOpenCompositeAnimal={() => setView("composite-animal")} /> : view === "tests" ? <AdminTestCenter onBack={() => setView("dashboard")} /> : view === "references" ? <ReferenceDesignGallery onBack={() => setView("dashboard")} /> : view === "composite-animal" ? <CompositeAnimalComposer onBack={() => setView("dashboard")} /> : <>
     <section className="intro"><p className="eyebrow">INDEPENDENT GEOMETRY ENGINE</p><h1>Fotoğrafını seç.<br/><em>Kesim stilini belirle.</em></h1><p>Fotoğraf yalnızca görsel katmandır. Puzzle parçaları seçtiğin geometri stiline göre bağımsız oluşturulur.</p></section>
@@ -229,12 +230,12 @@ export default function App() {
         {style === "figural" ? <>
           <div className="section-heading"><span>02</span><h2>Dış siluet şablonu</h2></div>
           <label className="field-label">Hazır hayvan silueti</label>
-          <select value={selectedTemplateId} onChange={e => { setSelectedTemplateId(e.target.value); }}>
+          <select value={selectedTemplateId} onChange={e => { const selected = fixedTemplates.find(item => item.id === e.target.value); setSelectedTemplateId(e.target.value); setArtworkMode(selected?.artworkOptions[0]?.mode ?? "full-figure"); }}>
             {fixedTemplates.map(item => <option key={item.id} value={item.id}>{item.name} · {animalCategories.find(c => c.id === item.outerCategory)?.label}</option>)}
           </select>
           <div className="template-info"><strong>{customSilhouette ? "Yüklenen özel dış kontur" : `${template.name} dış konturu`}</strong><small>Bağımsız dış siluet katmanı · 1000 × 700</small></div>
           <SilhouetteImporter onUse={value => { setCustomSilhouette(value); }}/>
-          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); }}>Hazır ren geyiği siluetine dön</button>}
+          {customSilhouette && <button className="clear-photo" onClick={() => { setCustomSilhouette(null); }}>Hazır şablon siluetine dön</button>}
 
           <div className="section-heading"><span>03</span><h2>İç parça teması</h2></div>
           <div className="template-info"><strong>{animalCategories.find(c => c.id === template.innerCategory)?.label}</strong><small>Bu ilk örnek şablonun sabit iç tema kategorisi. Farklı kategori kombinasyonları, kendi geometrileri hazırlanıp doğrulandıkça kataloğa eklenecek.</small></div>
@@ -244,7 +245,7 @@ export default function App() {
           <div className="section-heading"><span>04</span><h2>Görsel katmanı</h2></div>
           <label className="field-label">Hazır görsel seçeneği</label>
           <select value={artworkMode} onChange={e => { setArtworkMode(e.target.value as ArtworkMode); }}>
-            <option value="thematic-fill">Dağ ve orman manzarası</option>
+            <option value="thematic-fill">Tema görseli</option>
             <option value="full-figure">Tam ren geyiği görseli</option>
           </select>
           <label className="upload-box"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => handlePhoto(e.target.files?.[0])}/><span>＋</span><strong>{photo ? "Kişisel fotoğraf yüklendi · değiştir" : "Kendi fotoğrafını yükle"}</strong><small>JPG, PNG veya WebP · en fazla 12 MB</small></label>{photoError && <p className="validation-note" role="alert">{photoError}</p>}
@@ -268,9 +269,9 @@ export default function App() {
       <section className="preview-panel">
         <div className="preview-head"><div><span className="eyebrow">CANLI ÖNİZLEME</span><h2>{style === "figural" ? `${template.name} · ${artwork.label}` : uniformPartition ? `${uniformStyle} · özel dış siluet` : `${styles.find(s => s.id === style)?.name} puzzle`}</h2></div><span className={(style === "figural" ? !!figuralPartition?.validation.valid : uniformPartition ? uniformPartition.valid : (useSharedEdgeEngine ? cutValidation.valid : validation.valid)) ? "status ok" : "status error"}>{style === "figural" ? (figuralPartition?.validation.valid ? "FİGÜRAL GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ") : (uniformPartition ? uniformPartition.valid ? "SİLUET GEOMETRİSİ GEÇERLİ" : "KONTROL GEREKLİ" : (useSharedEdgeEngine ? cutValidation.valid : validation.valid) ? "GEOMETRİ GEÇERLİ" : "KONTROL GEREKLİ")}</span></div>
         <div className={style === "figural" || uniformPartition ? "canvas-wrap figural-canvas" : "canvas-wrap"}>
-          {style === "figural" ? <svg viewBox="0 0 1000 700" role="img" aria-label="Ren geyiği dış siluetli puzzle şablonu">
-            <defs><clipPath id="reindeer-outer"><path d={activeOuterPath} fillRule="evenodd"/></clipPath></defs>
-            <g transform={`translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)`}><image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#reindeer-outer)"/></g>
+          {style === "figural" ? <svg viewBox="0 0 1000 700" role="img" aria-label="Seçili hayvan dış siluetli puzzle şablonu">
+            <defs><clipPath id="template-outer"><path d={activeOuterPath} fillRule="evenodd"/></clipPath></defs>
+            <g transform={`translate(500 350) rotate(${artRotation}) scale(${artScale / 100}) translate(-500 -350)`}><image href={photo ?? artwork.src} x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid slice" clipPath="url(#template-outer)"/></g>
             {showLines && <g clipPath="url(#reindeer-outer)">{figuralPaths.map((path, index) => <path key={index} d={path} fill="none" stroke="#263d35" strokeWidth="2.2" opacity=".88" fillRule="evenodd"/>)}</g>}
             <path d={activeOuterPath} fill="none" stroke="#263d35" strokeWidth="5" strokeLinejoin="round" fillRule="evenodd"/>
           </svg> : uniformPartition ? <svg viewBox="0 0 1000 700" role="img" aria-label="Hayvan dış silueti içinde tek tip kesim geometrisi">
