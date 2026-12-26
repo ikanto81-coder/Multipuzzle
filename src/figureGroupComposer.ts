@@ -33,19 +33,26 @@ export function generateFigureGroupPartition(group: FigureGroup, count = 72, see
   const outerDefinition = getStandardSilhouette(group.outerSilhouetteId);
   if (!outerDefinition) throw new Error("Grup dış silueti katalogda bulunamadı.");
   const outer = svgPathToMultiPolygon(outerDefinition.path, 24);
-  const slots = group.innerFigureIds.length <= 4
-    ? [
-        { x: 300, y: 170, width: 400, height: 150 },
-        { x: 245, y: 355, width: 225, height: 190 },
-        { x: 530, y: 355, width: 225, height: 190 },
-        { x: 365, y: 545, width: 270, height: 100 }
-      ]
-    : Array.from({ length: group.innerFigureIds.length }, (_, index) => {
-        const columns = 3, rows = Math.ceil(group.innerFigureIds.length / columns);
-        const width = Math.min(190, 570 / columns), height = Math.min(150, 420 / rows);
-        const column = index % columns, row = Math.floor(index / columns);
-        return { x: 215 + column * 205, y: 135 + row * (440 / rows), width, height };
-      });
+  const outerBounds = bounds(outer);
+  const insetX = outerBounds.minX + (outerBounds.maxX - outerBounds.minX) * 0.1;
+  const insetY = outerBounds.minY + (outerBounds.maxY - outerBounds.minY) * 0.1;
+  const usableWidth = Math.max(1, (outerBounds.maxX - outerBounds.minX) * 0.8);
+  const usableHeight = Math.max(1, (outerBounds.maxY - outerBounds.minY) * 0.8);
+  const aspect = usableWidth / usableHeight;
+  const columns = Math.max(1, Math.ceil(Math.sqrt(group.innerFigureIds.length * aspect)));
+  const rows = Math.ceil(group.innerFigureIds.length / columns);
+  const cellWidth = usableWidth / columns;
+  const cellHeight = usableHeight / rows;
+  const slots = group.innerFigureIds.map((_, index) => {
+    const column = index % columns, row = Math.floor(index / columns);
+    const gapX = cellWidth * 0.08, gapY = cellHeight * 0.08;
+    return {
+      x: insetX + column * cellWidth + gapX,
+      y: insetY + row * cellHeight + gapY,
+      width: Math.max(1, cellWidth - gapX * 2),
+      height: Math.max(1, cellHeight - gapY * 2)
+    };
+  });
   const motifs: FigureGroupPiece[] = [];
   const clippedMotifs: MultiPolygon[] = [];
   group.innerFigureIds.forEach((id, index) => {
