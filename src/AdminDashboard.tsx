@@ -5,7 +5,7 @@ const modules = [
   { title: "Kesim motoru", description: "Grid, Classic, Angular, Organic, Maze, Dendrite, Handcrafted ve Voronoi.", status: "Önizleme motorları", tone: "progress", icon: "⌘", action: "studio" },
   { title: "Figür kütüphanesi", description: "Siluet ve iç parça figürlerini yönet.", status: "Yerel prototip", tone: "draft", icon: "◇", action: "figures" },
   { title: "Geometri test merkezi", description: "Motor, figural parça, ortak kenar ve üretim ön kontrolleri.", status: "Yerel testler", tone: "progress", icon: "⌗", action: "tests" },
-  { title: "Sabit şablon kataloğu", description: "Dış siluet ve iç tema kategorilerini bağımsız incele.", status: "1 / 9 kategori paketi", tone: "draft", icon: "▧", action: "templates" },
+  { title: "Sabit şablon kataloğu", description: "Dış siluet ve iç tema kategorilerini bağımsız incele.", status: "9 / 9 siluet · iç geometri prototip", tone: "draft", icon: "▧", action: "templates" },
   { title: "Kompozisyon editörü", description: "Hazır şablon yerleşimlerini aynı tahtada ölçekle ve döndür.", status: "Çoklu yerleşim · önizleme", tone: "progress", icon: "▦", action: "composer" },
   { title: "Tasarım referans galerisi", description: "Amoeba, Coral ve birleşik hayvan figürü örneklerini incele.", status: "Canlı vektör örnekleri", tone: "ready", icon: "✧", action: "references" },
   { title: "Birleşik hayvan puzzle", description: "Hayvan biçimli gerçek parçaları seç ve kalan alanı geometriyle tamamla.", status: "Kompozisyon prototipi", tone: "progress", icon: "♧", action: "composite-animal" },
