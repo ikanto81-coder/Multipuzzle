@@ -28,7 +28,7 @@ export function createFigureGroup(
   if (manifest.groups.some(group => group.id === id)) throw new Error("Bu grup zaten mevcut.");
   if (!standardSilhouettes.some(item => item.id === input.outerSilhouetteId)) throw new Error("Dış siluet katalogda bulunamadı.");
   if (!input.innerFigureIds.length) throw new Error("En az bir iç figür seçilmelidir.");
-  const known = new Set(standardSilhouettes.map(item => item.id));
+  const known = new Set<string>(standardSilhouettes.map(item => item.id));
   if (input.innerFigureIds.some(item => !known.has(item))) throw new Error("Bilinmeyen iç figür seçildi.");
   if (input.innerFigureIds.includes(input.outerSilhouetteId)) throw new Error("Dış siluet aynı pakette iç figür olarak kullanılamaz.");
   const group: FigureGroup = {
