@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateManufacturingPreflight, type ManufacturingProfile } from "./manufacturingPreflight";
-import type { MultiPolygon } from "../../../figuralGeometry";
+import type { MultiPolygon } from "../../figuralGeometry";
 
 const profile: ManufacturingProfile = {
   units: "mm",
