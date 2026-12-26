@@ -1,9 +1,8 @@
-import { generateStyleCutPattern } from "./styleAdapters";
-import { resolveInnerStyle, type UniformInnerStyle } from "./puzzleDesign";
+import { generateStyleCellGeometry } from "./styleGeometry";
+import type { UniformInnerStyle } from "./puzzleDesign";
 import {
   clipToSilhouette,
   multiPolygonArea,
-  svgPathToMultiPolygon,
   validateFiguralPartition,
   type MultiPolygon,
   type PartitionValidation
@@ -43,17 +42,15 @@ export function generateUniformSilhouettePuzzle(input: UniformSilhouettePuzzleIn
   const tolerance = input.tolerance ?? 0.001;
   if (multiPolygonArea(input.outer) <= 1e-7) throw new Error("A valid outer silhouette is required.");
 
-  const resolved = resolveInnerStyle(input.style);
-  const pattern = generateStyleCutPattern(resolved.cutStyle, count, seed, width, height, resolved.organicVariant ?? "amoeba");
+  const sourceCells = generateStyleCellGeometry(input.style, count, seed, width, height);
   const pieces: CompositePiece[] = [];
-  for (const source of pattern.pieces) {
-    const sourceGeometry = svgPathToMultiPolygon(source.path);
-    const clipped = clipToSilhouette(sourceGeometry, input.outer);
+  for (let sourceIndex = 0; sourceIndex < sourceCells.length; sourceIndex++) {
+    const clipped = clipToSilhouette(sourceCells[sourceIndex], input.outer);
     clipped.forEach((polygon, index) => {
       const geometry: MultiPolygon = [polygon];
       if (multiPolygonArea(geometry) <= 1e-7) return;
       pieces.push({
-        id: `uniform-${source.id}-${index + 1}`,
+        id: `uniform-${sourceIndex + 1}-${index + 1}`,
         label: `Parça ${pieces.length + 1}`,
         role: "filler",
         style: input.style,
