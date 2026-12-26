@@ -53,7 +53,7 @@ export const fixedTemplates = [
     innerCategory: "farm",
     innerGeometryId: "farm-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/farm/cow-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
@@ -69,7 +69,7 @@ export const fixedTemplates = [
     innerCategory: "forest",
     innerGeometryId: "forest-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/forest/fox-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
@@ -85,7 +85,7 @@ export const fixedTemplates = [
     innerCategory: "aquatic",
     innerGeometryId: "aquatic-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/aquatic/whale-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
@@ -101,7 +101,7 @@ export const fixedTemplates = [
     innerCategory: "birds",
     innerGeometryId: "birds-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/birds/owl-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
@@ -117,7 +117,7 @@ export const fixedTemplates = [
     innerCategory: "african",
     innerGeometryId: "african-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/african/elephant-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
@@ -133,7 +133,7 @@ export const fixedTemplates = [
     innerCategory: "antarctic",
     innerGeometryId: "antarctic-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/antarctic/penguin-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
@@ -149,7 +149,7 @@ export const fixedTemplates = [
     innerCategory: "insects-underground",
     innerGeometryId: "insects-underground-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/insects-underground/butterfly-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
@@ -165,7 +165,7 @@ export const fixedTemplates = [
     innerCategory: "dinosaurs",
     innerGeometryId: "dinosaurs-figural-preview-v1",
     innerGeometryStatus: "preview-only",
-    artworkOptions: [],
+    artworkOptions: [{ id: "silhouette-preview", label: "Siluet önizlemesi", mode: "full-figure" as const, src: "/templates/dinosaurs/triceratops-silhouette.svg" }],
     validation: {
       outerSilhouette: "asset-created",
       innerGeometry: "not-manufacturing-validated",
