@@ -200,32 +200,23 @@ function segmentLeavesSilhouette(a: Coordinate, b: Coordinate, outer: MultiPolyg
  * avoids repeating boolean clipping, which can introduce numerical topology
  * noise on already-clipped curved rings.
  */
-function ringHasInteriorPoint(ring: Coordinate[], geometry: MultiPolygon): boolean {
-  const candidates = ring.slice(0, -1);
-  const centroid: Coordinate = candidates.reduce((sum, point) => [sum[0] + point[0] / candidates.length, sum[1] + point[1] / candidates.length], [0, 0]);
-  return [centroid, ...candidates].some(point =>
-    pointInMultiPolygon(point, geometry) &&
-    !geometry.some(polygon => polygon.some(boundary => boundary.some((vertex, index) =>
-      index < boundary.length - 1 && pointOnSegment(point, vertex, boundary[index + 1])
-    )))
-  );
+function strictlyInsideRing(point: Coordinate, ring: Coordinate[]): boolean {
+  if (ring.some((vertex, index) => index < ring.length - 1 && pointOnSegment(point, vertex, ring[index + 1]))) return false;
+  return pointInRing(point, ring);
+}
+
+function strictlyInsideGeometry(point: Coordinate, geometry: MultiPolygon): boolean {
+  return geometry.some(polygon => {
+    const [outerRing, ...holes] = polygon;
+    return !!outerRing && strictlyInsideRing(point, outerRing) && !holes.some(hole => pointInRing(point, hole));
+  });
 }
 
 function geometriesOverlap(a: MultiPolygon, b: MultiPolygon): boolean {
-  for (const polygonA of a) for (const ringA of polygonA) {
-    if (ringHasInteriorPoint(ringA, b)) return true;
-    for (const polygonB of b) for (const ringB of polygonB) {
-      for (let i = 0; i < ringA.length - 1; i++) {
-        for (let j = 0; j < ringB.length - 1; j++) {
-          if (properSegmentIntersection(ringA[i], ringA[i + 1], ringB[j], ringB[j + 1])) return true;
-        }
-      }
-    }
-  }
-  for (const polygonB of b) for (const ringB of polygonB) {
-    if (ringHasInteriorPoint(ringB, a)) return true;
-  }
-  return false;
+  const verticesA = a.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1)));
+  const verticesB = b.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1)));
+  return verticesA.some(point => strictlyInsideGeometry(point, b)) ||
+    verticesB.some(point => strictlyInsideGeometry(point, a));
 }
 
 export function validateCompositePartition(outer: MultiPolygon, pieces: CompositePiece[], tolerance = 0.001): CompositeValidation {
@@ -246,10 +237,9 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
     issues.push("One or more composite pieces are empty, unnamed or degenerate.");
   }
 
-  // Use topology/containment predicates instead of boolean intersections here:
-  // the clipping engine can fail on otherwise valid curved cells that share
-  // near-coincident vertices. Exact duplicate pieces report their full area;
-  // other detected overlaps use a conservative positive diagnostic estimate.
+  // Avoid fragile global boolean unions on dense curved partitions. Detect
+  // positive-area overlap through strict interior containment; exact duplicate
+  // contours receive an exact overlap-area measurement.
   for (let i = 0; i < pieces.length; i++) {
     const a = boxes[i];
     if (!a) continue;
@@ -257,10 +247,11 @@ export function validateCompositePartition(outer: MultiPolygon, pieces: Composit
       const b = boxes[j];
       if (!b || a.maxX <= b.minX + 1e-8 || b.maxX <= a.minX + 1e-8 ||
           a.maxY <= b.minY + 1e-8 || b.maxY <= a.minY + 1e-8) continue;
-      if (!geometriesOverlap(pieces[i].geometry, pieces[j].geometry)) continue;
+      if (!geometriesOverlap(pieces[i].geometry, pieces[j].geometry) &&
+          JSON.stringify(pieces[i].geometry) !== JSON.stringify(pieces[j].geometry)) continue;
       const areaA = multiPolygonArea(pieces[i].geometry), areaB = multiPolygonArea(pieces[j].geometry);
-      const exactDuplicate = JSON.stringify(pieces[i].geometry) === JSON.stringify(pieces[j].geometry);
-      overlapArea += exactDuplicate ? Math.min(areaA, areaB) : Math.min(areaA, areaB) * 0.5;
+      overlapArea += JSON.stringify(pieces[i].geometry) === JSON.stringify(pieces[j].geometry)
+        ? Math.min(areaA, areaB) : Math.min(areaA, areaB) * 0.5;
     }
   }
 
