@@ -44,15 +44,93 @@ export type CompositePuzzleInput = {
   tolerance?: number;
 };
 
+export type SharedEdgeAudit = {
+  edgeCount: number;
+  internalEdgeCount: number;
+  boundaryEdgeCount: number;
+  issues: string[];
+};
+
 export type CompositePuzzleResult = {
   outer: MultiPolygon;
   pieces: CompositePiece[];
   mode: "mixed";
   fillerStyle: InnerPieceStyle;
   validation: PartitionValidation;
+  sharedEdges: SharedEdgeAudit;
+  valid: boolean;
   motifOverlapArea: number;
   unfilledArea: number;
 };
+
+type Coordinate = [number, number];
+type EdgeRecord = { owners: string[]; directions: number[] };
+
+function auditCompositeSharedEdges(outer: MultiPolygon, pieces: CompositePiece[]): SharedEdgeAudit {
+  const quantize = (value: number) => Number(value.toFixed(3));
+  const pointKey = (point: Coordinate) => `${quantize(point[0])},${quantize(point[1])}`;
+  const edgeKey = (a: Coordinate, b: Coordinate) => {
+    const first = pointKey(a), second = pointKey(b);
+    return first < second ? `${first}|${second}` : `${second}|${first}`;
+  };
+  const vertices = pieces.flatMap(piece => piece.geometry.flatMap(polygon => polygon.flatMap(ring => ring.slice(0, -1))));
+  const edges = new Map<string, EdgeRecord>();
+  for (const piece of pieces) {
+    const owned = new Set<string>();
+    for (const polygon of piece.geometry) for (const ring of polygon) {
+      for (let i = 0; i < ring.length - 1; i++) {
+        const a = ring[i], b = ring[i + 1];
+        const dx = b[0] - a[0], dy = b[1] - a[1], length2 = dx * dx + dy * dy;
+        if (length2 < 1e-10) continue;
+        const splits = vertices.map(point => ({
+          point,
+          t: ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length2,
+          distance: Math.abs((point[0] - a[0]) * dy - (point[1] - a[1]) * dx)
+        })).filter(item => item.t > 1e-7 && item.t < 1 - 1e-7 && item.distance < 1e-3)
+          .sort((left, right) => left.t - right.t);
+        const chain = [a, ...splits.map(item => item.point), b]
+          .map(point => [quantize(point[0]), quantize(point[1])] as Coordinate)
+          .filter((point, index, list) => index === 0 || pointKey(point) !== pointKey(list[index - 1]));
+        for (let j = 0; j < chain.length - 1; j++) {
+          const from = chain[j], to = chain[j + 1], key = edgeKey(from, to);
+          if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 0.1 || owned.has(key)) continue;
+          owned.add(key);
+          const record = edges.get(key) ?? { owners: [], directions: [] };
+          record.owners.push(piece.id);
+          record.directions.push(pointKey(from) < pointKey(to) ? 1 : -1);
+          edges.set(key, record);
+        }
+      }
+    }
+  }
+  const outerSegments: Array<[Coordinate, Coordinate]> = [];
+  for (const polygon of outer) for (const ring of polygon) {
+    for (let i = 0; i < ring.length - 1; i++) outerSegments.push([ring[i], ring[i + 1]]);
+  }
+  const onOuterBoundary = (point: Coordinate) => outerSegments.some(([a, b]) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+    if (length < 1e-9) return false;
+    const distance = Math.abs((point[0] - a[0]) * dy - (point[1] - a[1]) * dx) / length;
+    const dot = (point[0] - a[0]) * dx + (point[1] - a[1]) * dy;
+    return distance <= 0.02 && dot >= -0.02 && dot <= length * length + 0.02;
+  });
+  const issues: string[] = [];
+  let internalEdgeCount = 0, boundaryEdgeCount = 0;
+  for (const [key, edge] of edges) {
+    if (edge.owners.length === 2) {
+      internalEdgeCount++;
+      if (edge.directions[0] === edge.directions[1]) issues.push(`Shared edge is not traversed in opposite directions: ${key}.`);
+    } else if (edge.owners.length === 1) {
+      const [first, second] = key.split("|").map(value => value.split(",").map(Number) as Coordinate);
+      const midpoint: Coordinate = [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2];
+      if (onOuterBoundary(midpoint)) boundaryEdgeCount++;
+      else issues.push(`Unshared internal cut edge: ${key}.`);
+    } else {
+      issues.push(`Cut edge has ${edge.owners.length} owners; expected one outer or two internal owners: ${key}.`);
+    }
+  }
+  return { edgeCount: edges.size, internalEdgeCount, boundaryEdgeCount, issues };
+}
 
 const EPSILON = 1e-7;
 
@@ -114,6 +192,7 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
   }));
   const pieces = [...motifPieces, ...fillerPieces];
   const validation = validateFiguralPartition(input.outer, pieces.map(piece => piece.geometry), tolerance);
+  const sharedEdges = auditCompositeSharedEdges(input.outer, pieces);
   const unfilledArea = validation.gapArea;
   return {
     outer: input.outer,
@@ -121,6 +200,8 @@ export function composeAnimalFigurePuzzle(input: CompositePuzzleInput): Composit
     mode: "mixed",
     fillerStyle: input.fillerStyle,
     validation,
+    sharedEdges,
+    valid: validation.valid && sharedEdges.issues.length === 0,
     motifOverlapArea,
     unfilledArea
   };
