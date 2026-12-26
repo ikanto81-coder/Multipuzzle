@@ -33,15 +33,22 @@ export function generateFigureGroupPartition(group: FigureGroup, count = 72, see
   const outerDefinition = getStandardSilhouette(group.outerSilhouetteId);
   if (!outerDefinition) throw new Error("Grup dış silueti katalogda bulunamadı.");
   const outer = svgPathToMultiPolygon(outerDefinition.path, 24);
-  const slots = [
-    { x: 300, y: 170, width: 400, height: 150 },
-    { x: 245, y: 355, width: 225, height: 190 },
-    { x: 530, y: 355, width: 225, height: 190 },
-    { x: 365, y: 545, width: 270, height: 100 }
-  ];
+  const slots = group.innerFigureIds.length <= 4
+    ? [
+        { x: 300, y: 170, width: 400, height: 150 },
+        { x: 245, y: 355, width: 225, height: 190 },
+        { x: 530, y: 355, width: 225, height: 190 },
+        { x: 365, y: 545, width: 270, height: 100 }
+      ]
+    : Array.from({ length: group.innerFigureIds.length }, (_, index) => {
+        const columns = 3, rows = Math.ceil(group.innerFigureIds.length / columns);
+        const width = Math.min(190, 570 / columns), height = Math.min(150, 420 / rows);
+        const column = index % columns, row = Math.floor(index / columns);
+        return { x: 215 + column * 205, y: 135 + row * (440 / rows), width, height };
+      });
   const motifs: FigureGroupPiece[] = [];
   const clippedMotifs: MultiPolygon[] = [];
-  group.innerFigureIds.slice(0, slots.length).forEach((id, index) => {
+  group.innerFigureIds.forEach((id, index) => {
     const definition = getStandardSilhouette(id);
     if (!definition) return;
     const source = svgPathToMultiPolygon(definition.path, 24);
