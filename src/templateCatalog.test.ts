@@ -24,7 +24,7 @@ describe("fixed animal template catalog", () => {
     expect(fixedTemplates).toHaveLength(animalCategories.length);
     expect(fixedTemplates.every(template => template.outerSilhouette.endsWith(".svg"))).toBe(true);
     expect(fixedTemplates.every(template => template.validation.outerSilhouette === "asset-created")).toBe(true);
-    expect(fixedTemplates.filter(template => template.innerGeometryStatus === "preview-only")).toHaveLength(8);
+    expect(fixedTemplates.filter(template => template.innerGeometryStatus === "preview-only")).toHaveLength(9);
   });
 
   it("keeps the reindeer bundle dimensions and artwork options aligned", () => {
