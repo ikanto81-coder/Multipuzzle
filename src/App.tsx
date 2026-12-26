@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { generatePuzzle, validateGeometry, type PuzzleStyle } from "./geometry";
 import type { CutStyle } from "./cutGeometry";
 import type { OrganicVariant } from "./independentCutEngines";
+import { generateUniformSilhouettePuzzle } from "./uniformSilhouettePuzzle";
+import type { UniformInnerStyle } from "./puzzleDesign";
 import { generateStyleCutPattern, validateStyleCutPattern } from "./styleAdapters";
 import { animalCategories, fixedTemplates, type ArtworkMode } from "./templateCatalog";
 import FigureLibraryAdmin from "./FigureLibraryAdmin";
@@ -64,8 +66,28 @@ export default function App() {
     () => figuralPartition?.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)) ?? [],
     [figuralPartition]
   );
+  const uniformStyle: UniformInnerStyle | null = cutStyle === "organic"
+    ? `organic-${organicVariant}` as UniformInnerStyle
+    : (["maze", "dendrite", "handcrafted", "voronoi"].includes(cutStyle) ? cutStyle as UniformInnerStyle : null);
+  const uniformPartition = useMemo(() => {
+    if (style === "figural" || !customSilhouette || !uniformStyle) return null;
+    return generateUniformSilhouettePuzzle({
+      outer: svgPathToMultiPolygon(customSilhouette.path),
+      style: uniformStyle,
+      pieceCount: count,
+      seed,
+      width: 1000,
+      height: 700
+    });
+  }, [style, customSilhouette, uniformStyle, count, seed]);
+  const uniformPaths = useMemo(
+    () => uniformPartition?.pieces.map(piece => multiPolygonToSvgPath(piece.geometry)) ?? [],
+    [uniformPartition]
+  );
   const cutValidation = useMemo(() => validateStyleCutPattern(cutPattern), [cutPattern]);
-  const activeValidation = useSharedEdgeEngine ? cutValidation : validation;
+  const activeValidation = uniformPartition
+    ? { valid: uniformPartition.valid, issues: uniformPartition.validation.issues }
+    : useSharedEdgeEngine ? cutValidation : validation;
   const mazeTopology = cutPattern.mazeTopology;
   const mazePassagePaths = useMemo(() => mazeTopology ? buildMazePassagePaths(mazeTopology, 1000, 700) : [], [mazeTopology]);
 
