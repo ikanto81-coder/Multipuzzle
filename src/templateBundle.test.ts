@@ -14,7 +14,7 @@ const previewBundle: TemplateBundle = {
   ],
   validation: {
     outerContour: true, innerContours: false, completeCoverage: false, noGaps: false,
-    noOverlaps: false, sharedEdges: false, artworkAlignment: true, manufacturingPreflight: false, paintColorBudget: false, licensesApproved: true
+    noOverlaps: false, sharedEdges: false, artworkAlignment: true, licensesApproved: true
   },
   status: "preview-only"
 };
@@ -25,13 +25,13 @@ describe("fixed template bundle contract", () => {
     expect(isTemplateBundleSelectable(previewBundle)).toBe(false);
   });
 
-  it("allows selection only after every geometry, artwork and manufacturing gate passes", () => {
+  it("allows selection after geometry, artwork and license gates pass", () => {
     const validated: TemplateBundle = {
       ...previewBundle,
       inner: { ...previewBundle.inner, status: "validated" },
       validation: {
         outerContour: true, innerContours: true, completeCoverage: true, noGaps: true,
-        noOverlaps: true, sharedEdges: true, artworkAlignment: true, manufacturingPreflight: true, paintColorBudget: true, licensesApproved: true
+        noOverlaps: true, sharedEdges: true, artworkAlignment: true, licensesApproved: true
       },
       status: "validated"
     };
@@ -66,5 +66,22 @@ describe("template bundle license gate", () => {
     };
     expect(validateTemplateBundle(invalid).some(issue => issue.includes("provenance/license"))).toBe(true);
     expect(isTemplateBundleSelectable(invalid)).toBe(false);
+  });
+});
+
+
+describe("standalone product boundary", () => {
+  it("does not require machine preflight or per-piece paint-color budgets for standalone template selection", () => {
+    const standaloneReady: TemplateBundle = {
+      ...previewBundle,
+      inner: { ...previewBundle.inner, status: "validated" },
+      validation: {
+        outerContour: true, innerContours: true, completeCoverage: true, noGaps: true,
+        noOverlaps: true, sharedEdges: true, artworkAlignment: true, licensesApproved: true
+      },
+      status: "validated"
+    };
+    expect(validateTemplateBundle(standaloneReady)).toEqual([]);
+    expect(isTemplateBundleSelectable(standaloneReady)).toBe(true);
   });
 });
