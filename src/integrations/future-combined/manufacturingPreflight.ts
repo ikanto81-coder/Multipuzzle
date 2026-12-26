@@ -109,22 +109,3 @@ export function validateManufacturingPreflight(
   return { status: "preflight-only", valid: issues.length === 0, pieceCount: pieces.length, totalAreaMm2, issues };
 }
 
-export type PiecePaintColorAudit = { valid: boolean; maximumColors: number; issues: string[] };
-
-/** Laser-production rule: a merged puzzle piece may contain at most three distinct paint colors. */
-export function validatePiecePaintColorBudget(
-  pieceColors: Record<string, string[]>,
-  maximumColors = 3
-): PiecePaintColorAudit {
-  const issues: string[] = [];
-  if (!Number.isInteger(maximumColors) || maximumColors < 1) {
-    return { valid: false, maximumColors, issues: ["Maximum paint-color count must be a positive integer."] };
-  }
-  for (const [pieceId, colors] of Object.entries(pieceColors)) {
-    const unique = new Set(colors.map(color => color.trim().toLowerCase()).filter(Boolean));
-    if (unique.size > maximumColors) {
-      issues.push(`Piece ${pieceId} contains ${unique.size} distinct paint colors; maximum is ${maximumColors}.`);
-    }
-  }
-  return { valid: issues.length === 0, maximumColors, issues };
-}
